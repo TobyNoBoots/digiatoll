@@ -1,11 +1,11 @@
 import "./style.css";
-import typescriptLogo from "./typescript.svg";
-import viteLogo from "/vite.svg";
+import viteLogo from "/images/vite.svg";
 import { setupCounter } from "./counter.ts";
 
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   <div>
     Hello world!
+    <img src="/images/vite.svg"/>
   </div>
 `;
 
