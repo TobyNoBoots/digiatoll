@@ -9,4 +9,5 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   </div>
 `;
 
-getJsonData("http://localhost:8081/users");
+let data = getJsonData("/api/albums");
+console.log(data);

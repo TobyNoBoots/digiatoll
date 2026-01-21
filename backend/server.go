@@ -4,8 +4,8 @@ import (
 	"log"
 	"net/http"
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
-	"context"
+	// "github.com/jackc/pgx/v5"
+	// "context"
 )
 
 
@@ -27,12 +27,13 @@ var albums = []album{
 
 func main() {
 	router := gin.Default()
-	router.GET("/albums", getAlbums)
+	router.GET("/api/albums", getAlbums)
 
 	log.Fatal(http.ListenAndServe(":8081", router))
 }
 
 // getAlbums responds with the list of all albums as JSON.
 func getAlbums(c *gin.Context) {
+	log.Println("Hello!")
     c.IndentedJSON(http.StatusOK, albums)
 }
