@@ -5,7 +5,7 @@ import { setupCounter } from "./counter.ts";
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   <div>
     Hello world!
-    <img src="/images/vite.svg"/>
+    <img src=["/images/vite.svg"]/>
   </div>
 `;
 
