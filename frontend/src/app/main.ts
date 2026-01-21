@@ -1,6 +1,6 @@
 import "./style.css";
 import viteLogo from "/images/vite.svg";
-import { setupCounter } from "./counter.ts";
+import { getJsonData } from "./toolkit";
 
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   <div>
@@ -9,4 +9,4 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   </div>
 `;
 
-setupCounter(document.querySelector<HTMLButtonElement>("#counter")!);
+getJsonData("http://localhost:8081/users");
