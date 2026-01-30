@@ -9,5 +9,5 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   </div>
 `;
 
-let data = getJsonData("/api/albums");
+let data = getJsonData("/index.html");
 console.log(data);

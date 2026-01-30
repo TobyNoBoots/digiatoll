@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
+  base: "./",
   plugins: [tailwindcss()],
   server: {
     host: true,
@@ -9,7 +10,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": {
-        target: "http://api:8081",
+        target: "http://172.17.0.1:8080",
         changeOrigin: true,
       },
     },
