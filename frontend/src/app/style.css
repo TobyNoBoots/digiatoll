@@ -1,5 +1,18 @@
-@import "tailwindcss";
-
 .g-body {
-  background-color: blue;
+  display: flex;
+  justify-content: center;
+  align-content: center;
+}
+
+#p-main {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+#s-fishable-form {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 4px;
 }
