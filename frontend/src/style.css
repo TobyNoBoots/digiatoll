@@ -4,7 +4,7 @@
   align-content: center;
 }
 
-#p-main {
+#app {
   display: flex;
   flex-direction: column;
   text-align: center;

@@ -2,14 +2,37 @@ import "./style.css";
 import viteLogo from "/images/vite.svg";
 
 function addFish() {
-    alert("wired up!");
+  alert("wired up!");
+}
+
+function goBack() {
+
+  document.querySelector<HTMLDivElement>("#app")!.innerHTML = addFishablesForm();
+  document.getElementById("testBtn")?.addEventListener("click", switchView);
+
+
+}
+
+function switchView() {
+  document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
+    <p>Test<p>
+    <button type="button" id="testBtn"> go back </button>
+    `;
+
+  document.getElementById("testBtn")?.addEventListener("click", goBack);
+
 }
 
 
-document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
-    <div id="p-main">
 
+document.querySelector<HTMLDivElement>("#app")!.innerHTML = addFishablesForm();
+
+function addFishablesForm() {
+  const html: string = `
+    <div id="p-addfishables">
+  
     <p>Main Page</p>
+    <a href="/test/">Test</a>
     <img src="${viteLogo}" alt="Vite Logo"/>
 
     <h2> Add Fishable <h2>
@@ -35,10 +58,16 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
         <option value="2"> Drip-Feed Falls (cafe theme) </option>
       <select>
       <button type="button" id="submitBtn">Submit</button>
+      <button type="button" id="testBtn">Switch View</button>
       </form>
 
     </div>
 `;
-// add the event listeners after the dom loads
 
+  return html;
+}
+
+// add the event listeners after the dom loads
 document.getElementById("submitBtn")?.addEventListener("click", addFish);
+
+document.getElementById("testBtn")?.addEventListener("click", switchView);
