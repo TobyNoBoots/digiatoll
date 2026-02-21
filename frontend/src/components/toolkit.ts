@@ -1,0 +1,14 @@
+// a toolkit file for basic functions I may need throughout the app
+
+// fetch the json data
+export async function getJsonData(url: string) {
+  // try to catch the response
+  try {
+    const response: Response = await fetch(url);
+    const data: any = await response.json();
+    return data;
+    // if we get an error, return null
+  } catch (error: any) {
+    return error;
+  }
+}

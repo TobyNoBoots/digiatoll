@@ -1,5 +1,7 @@
 package database
 
+// This is where I'll keep my database related functions
+
 import (
 	"database/sql" // Provides SQL database functionality
 	"fmt"          // For printing messages

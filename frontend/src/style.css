@@ -4,10 +4,17 @@
   align-content: center;
 }
 
-#app {
+/* wildcard for anything that starts with "p"
+this is useful for the 'p' in our GPS
+*/
+[id^="p-"] {
   display: flex;
   flex-direction: column;
   text-align: center;
+}
+
+#p-add-fishables {
+  /* background-color: red; */
 }
 
 #s-fishable-form {

@@ -2,11 +2,10 @@ import { defineConfig } from "vite";
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from "node:url";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const __dirname = dirname(`${fileURLToPath(import.meta.url)}/src/`);
 
 
 export default defineConfig({
-  base: "./",
   server: {
     host: true,
     port: 5173,
@@ -22,7 +21,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        test: resolve(__dirname, '/app/test/index.html'),
+        test: resolve(__dirname, '/page/add-fish/index.html'),
       }
     }
   }
