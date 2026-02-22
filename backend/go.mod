@@ -1,4 +1,4 @@
-module example/backend
+module digiatoll/backend
 
 go 1.25.5
 

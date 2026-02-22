@@ -1,0 +1,58 @@
+package gameplay
+
+import (
+	"digiatoll/backend/database"
+	"math/rand"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+// construct the JSON requests
+type CastRequest struct {
+	Id int `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
+}
+
+// TODO set this up so the RNG can be manipulated based on the user's equipment
+func weightedChance() int {
+	// generate a number
+	n := rand.Intn(100)
+
+	// create a switch case for our percentages
+	switch {
+	case n < 75:
+		return 0 //trash was caught
+	case n < 95:
+		return 1 //fish was caught
+	default:
+		return 2 //treasure was caught
+	}
+}
+
+// cast the line and return a catch
+func Cast(c *gin.Context) {
+	var request CastRequest
+
+	// check if the request contains the areaId. if it doesn't, return an error
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid areaId"})
+		return
+	}
+
+	itemType := weightedChance()
+
+	items, itemErr := database.GetItems(1, itemType)
+
+	// print an error if we get one
+	if itemErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": itemErr})
+	}
+
+	// if we don't get any errors, continue with the function
+
+	// randomly select an index from the array and return it
+	catch := items[rand.Intn(len(items))]
+
+	c.JSON(http.StatusOK, catch)
+
+}

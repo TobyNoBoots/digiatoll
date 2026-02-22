@@ -48,7 +48,7 @@ func connect() string {
 }
 
 // this function will return all the rows in the item table that corrospond to the area id
-func GetItems(areaId int) ([]Item, error) {
+func GetItems(areaId int, itemType int) ([]Item, error) {
 	connStr := connect()
 
 	// Open a database connection
@@ -62,7 +62,7 @@ func GetItems(areaId int) ([]Item, error) {
 	//initalize the items array
 	var items []Item
 	// query the database
-	rows, err := db.Query("SELECT * FROM data.item WHERE areaId = $1", areaId)
+	rows, err := db.Query("SELECT * FROM data.item WHERE areaId = $1 AND type = $2", areaId, itemType)
 
 	if err != nil {
 		fmt.Println(err)
@@ -79,5 +79,5 @@ func GetItems(areaId int) ([]Item, error) {
 		}
 		items = append(items, item)
 	}
-	return items, nil
+	return items, err
 }
