@@ -2,6 +2,7 @@ package main
 
 import (
 	"example/backend/database"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -14,8 +15,12 @@ func main() {
 
 	// return our connection test through our api
 	router.GET("/api/test", func(c *gin.Context) {
-		var result = database.ConnectionTest()
-		c.JSON(http.StatusOK, result)
+		items, err := database.GetItems(1)
+		if err != nil {
+			log.Print(err)
+		}
+		c.JSON(http.StatusOK, items)
+
 	})
 
 	// Listen and serve on 0.0.0.0:8080
