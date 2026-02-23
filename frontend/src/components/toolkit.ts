@@ -12,3 +12,21 @@ export async function getJsonData(url: string) {
     return error;
   }
 }
+
+// send json data
+export async function sendJsonData(url: string, method: string, JSONBody: any) {
+  try {
+    const response: Response = await fetch(
+      // define the fetch information here
+      url, {
+      method: method,
+      body: JSON.stringify(JSONBody),
+    });
+
+    const data: any = await response.json();
+    return data;
+    // if we get an error, return null
+  } catch (error: any) {
+    return error;
+  }
+}
