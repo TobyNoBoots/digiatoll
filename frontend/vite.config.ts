@@ -22,6 +22,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         test: resolve(__dirname, '/page/add-fish/index.html'),
+        catch: resolve(__dirname, '/page/catch/index.html'),
       }
     }
   }

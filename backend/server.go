@@ -1,7 +1,9 @@
 package main
 
 import (
+	"digiatoll/backend/database"
 	"digiatoll/backend/gameplay"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -9,11 +11,21 @@ import (
 func main() {
 	// serve static files using gin
 	router := gin.Default()
-	router.SetTrustedProxies([]string{"172.22.0.2"})
+	router.SetTrustedProxies([]string{"172.22.0.1", "172.17.0.1:8080/", "192.168.2.132"})
 
 	router.Static("/assets", "../frontend/public")
 
 	router.POST("/api/cast", gameplay.Cast)
+
+	router.GET("/api/getAreas", func(c *gin.Context) {
+		areas, areaErr := database.GetAreas()
+
+		// print an error if we get one
+		if areaErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": areaErr})
+		}
+		c.JSON(http.StatusOK, areas)
+	})
 
 	// Listen and serve on 0.0.0.0:8080
 	router.Run(":8080")

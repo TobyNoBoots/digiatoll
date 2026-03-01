@@ -9,3 +9,10 @@ export interface Item {
     Sellprice: number
     AreaId: number
 }
+
+export interface Area {
+    Id: number
+    Name: string
+    Description: string
+    Sprite: string
+}

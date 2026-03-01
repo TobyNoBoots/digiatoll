@@ -41,15 +41,19 @@ func Cast(c *gin.Context) {
 
 	itemType := weightedChance()
 
-	items, itemErr := database.GetItems(1, itemType)
+	items, itemErr := database.GetItems(request.Id, itemType)
 
 	// print an error if we get one
 	if itemErr != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": itemErr})
 	}
 
-	// if we don't get any errors, continue with the function
-
+	if len(items) == 0 {
+		c.JSON(http.StatusNotFound, gin.H{
+			"error": "The requested area does not exist",
+		})
+		return
+	}
 	// randomly select an index from the array and return it
 	catch := items[rand.Intn(len(items))]
 

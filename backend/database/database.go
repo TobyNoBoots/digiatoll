@@ -27,6 +27,13 @@ type Item struct {
 	AreaId      int
 }
 
+type Area struct {
+	Id          int
+	Name        string
+	Description string
+	Sprite      string
+}
+
 // return the connection string
 func connect() string {
 	// load the .env
@@ -80,4 +87,39 @@ func GetItems(areaId int, itemType int) ([]Item, error) {
 		items = append(items, item)
 	}
 	return items, err
+}
+
+// return all the areas
+func GetAreas() ([]Area, error) {
+	connStr := connect()
+
+	// Open a database connection
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		result := err.Error()
+		fmt.Println(result)
+	}
+	defer db.Close()
+
+	//initalize the area array
+	var areas []Area
+	// query the database
+	rows, err := db.Query("SELECT * FROM data.area")
+
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	defer rows.Close() // Ensure connection closes after function ends
+
+	// push each row to the items array
+	for rows.Next() {
+		var area Area
+		// Scan each column into the struct fields
+		if err := rows.Scan(&area.Id, &area.Name, &area.Description, &area.Sprite); err != nil {
+			return nil, fmt.Errorf("row scan: %w", err)
+		}
+		areas = append(areas, area)
+	}
+	return areas, err
 }
