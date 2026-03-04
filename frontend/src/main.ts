@@ -1,4 +1,3 @@
-import type { HtmlTagDescriptor } from "vite";
 import type { Area } from "./components/data.model";
 import { getJsonData } from "./components/toolkit";
 

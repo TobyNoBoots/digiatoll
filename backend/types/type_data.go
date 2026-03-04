@@ -1,0 +1,45 @@
+package types
+
+// type constructors
+// uppercase field names means they are exported
+type Item struct {
+	Id          int
+	Name        string
+	ItemType    int
+	Description string
+	Sprite      string
+	Sellprice   float32
+	AreaId      int
+}
+
+type Area struct {
+	Id          string
+	Name        string
+	Description string
+	Sprite      string
+}
+
+type User struct {
+	Id           string
+	Username     string
+	PasswordHash string
+}
+
+type UserProfile struct {
+	Id       string
+	UserId   string
+	Nickname string
+	Bio      string
+}
+
+type Inventory struct {
+	Id             string
+	UserId         string
+	InventorySlots []InventorySlot
+}
+
+type InventorySlot struct {
+	SlotNumber int
+	Item       Item
+	Quantity   int
+}

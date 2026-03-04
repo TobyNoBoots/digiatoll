@@ -6,6 +6,7 @@ import (
 	// Provides SQL database functionality
 
 	"database/sql"
+	"digiatoll/backend/types"
 	"fmt" // For printing messages
 	"log" // For logging errors
 	"os"
@@ -14,25 +15,6 @@ import (
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq" // Import pq for PostgreSQL driver
 )
-
-// type constructors
-// uppercase field names means they are exported
-type Item struct {
-	Id          int
-	Name        string
-	ItemType    int
-	Description string
-	Sprite      string
-	Sellprice   float32
-	AreaId      int
-}
-
-type Area struct {
-	Id          int
-	Name        string
-	Description string
-	Sprite      string
-}
 
 // return the connection string
 func connect() string {
@@ -55,7 +37,7 @@ func connect() string {
 }
 
 // this function will return all the rows in the item table that corrospond to the area id
-func GetItems(areaId int, itemType int) ([]Item, error) {
+func GetItems(areaId int, itemType int) ([]types.Item, error) {
 	connStr := connect()
 
 	// Open a database connection
@@ -67,7 +49,7 @@ func GetItems(areaId int, itemType int) ([]Item, error) {
 	defer db.Close()
 
 	//initalize the items array
-	var items []Item
+	var items []types.Item
 	// query the database
 	rows, err := db.Query("SELECT * FROM data.item WHERE areaId = $1 AND type = $2", areaId, itemType)
 
@@ -79,7 +61,7 @@ func GetItems(areaId int, itemType int) ([]Item, error) {
 
 	// push each row to the items array
 	for rows.Next() {
-		var item Item
+		var item types.Item
 		// Scan each column into the struct fields
 		if err := rows.Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)
@@ -90,7 +72,7 @@ func GetItems(areaId int, itemType int) ([]Item, error) {
 }
 
 // return all the areas
-func GetAreas() ([]Area, error) {
+func GetAreas() ([]types.Area, error) {
 	connStr := connect()
 
 	// Open a database connection
@@ -102,7 +84,7 @@ func GetAreas() ([]Area, error) {
 	defer db.Close()
 
 	//initalize the area array
-	var areas []Area
+	var areas []types.Area
 	// query the database
 	rows, err := db.Query("SELECT * FROM data.area")
 
@@ -114,7 +96,7 @@ func GetAreas() ([]Area, error) {
 
 	// push each row to the items array
 	for rows.Next() {
-		var area Area
+		var area types.Area
 		// Scan each column into the struct fields
 		if err := rows.Scan(&area.Id, &area.Name, &area.Description, &area.Sprite); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)

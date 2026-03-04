@@ -2,7 +2,6 @@ import { sendJsonData } from "./toolkit";
 import type { Item } from "./data.model";
 
 let areaId: string | null = "";
-
 // setup the page
 export function init() {
     const url = new URLSearchParams(window.location.search);
@@ -20,23 +19,34 @@ export function init() {
 
 export async function cast() {
     if (areaId) {
+        // @TODO move this html element formatting logic to a seperate function
+        let oldText: string = "";
+
+        const catchDiv = document.getElementById('catchResult') as HTMLDivElement;
+
+        catchDiv.innerHTML = `...`;
+
+        const castBtn = document.getElementById('castBtn') as HTMLButtonElement;
+
+        oldText = castBtn.innerHTML;
+        castBtn.innerHTML = `...`;
+        castBtn.disabled = true;
+
+
         let jsonBody = { "areaId": parseInt(areaId) }
         let result: any = await sendJsonData('/api/cast/', "POST", jsonBody);
 
-        let catchDiv: HTMLElement | null = document.getElementById('catchResult');
 
 
         if (result.error) {
-            if (catchDiv) {
-                catchDiv.innerHTML = `Whoops! Something went wrong...`
-            }
+            catchDiv.innerHTML = `Whoops! Something went wrong...`;
         } else {
             // construct the item from the result
             let item: Item = result;
+            catchDiv.innerHTML = `You caught a ${item.Name}!`;
 
-            if (catchDiv) {
-                catchDiv.innerHTML = `You caught a ${item.Name}!`
-            }
+            castBtn.innerHTML = oldText;
+            castBtn.disabled = false;
         }
     }
 }
