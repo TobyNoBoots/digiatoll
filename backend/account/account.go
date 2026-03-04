@@ -75,7 +75,7 @@ func SignUp(c *gin.Context) {
 		return
 	}
 
-	// hash and incode the passwords
+	// hash and encode the passwords
 	salt64, hashpass64 := HashPassword(request.Password)
 
 	uuid, err := database.CreateUser(request.Username, hashpass64, salt64)
@@ -86,5 +86,36 @@ func SignUp(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "User created successfully", "uuid": uuid})
+
+}
+
+// create a user account
+func SignIn(c *gin.Context) {
+	var request AccountRequest
+
+	// make sure the request is correct
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid sign in request"})
+		return
+	}
+
+	// grab the salt and hash for the provided username
+	storedhash, storedsalt, err := database.FetchUserLogin(request.Username)
+
+	// check for error in database return
+	if err != nil {
+		c.JSON(http.StatusBadRequest, "Database Error")
+		return
+	}
+
+	// compare the stored salt and hash against the provided plaintext password
+	authenticated, passwordErr := CheckPassword(request.Password, storedsalt, storedhash)
+
+	if passwordErr != nil || authenticated == false {
+		c.JSON(http.StatusBadRequest, "Invalid username or password combination")
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Authenticated!"})
 
 }

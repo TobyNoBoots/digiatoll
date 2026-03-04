@@ -18,6 +18,7 @@ func main() {
 
 	router.POST("/api/cast", gameplay.Cast)
 	router.POST("/api/signup", account.SignUp)
+	router.POST("/api/signin", account.SignIn)
 
 	router.GET("/api/getAreas", func(c *gin.Context) {
 		areas, areaErr := database.GetAreas()

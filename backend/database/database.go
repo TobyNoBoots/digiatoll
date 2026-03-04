@@ -108,6 +108,7 @@ func GetAreas() ([]types.Area, error) {
 	return areas, err
 }
 
+// create a user
 func CreateUser(username string, hashpass64 string, salt64 string) (string, error) {
 	connStr := connect()
 
@@ -138,4 +139,40 @@ func CreateUser(username string, hashpass64 string, salt64 string) (string, erro
 	}
 
 	return uuid, err
+}
+
+// grab a user's hash and salt for authentication
+func FetchUserLogin(username string) (string, string, error) {
+	// set up the variables to hold the hash and salt
+	var salt string
+	var hash string
+	connStr := connect()
+
+	// Open a database connection
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		result := err.Error()
+		fmt.Println(result)
+	}
+	defer db.Close()
+
+	// query the database and return the hash and salt if the user exits
+	rows, err := db.Query("SELECT passwordhash, passwordsalt FROM data.users WHERE username = $1", username)
+
+	if err != nil {
+		return "null", "null", fmt.Errorf("error!")
+	}
+
+	defer rows.Close() // Ensure connection closes after function ends
+
+	for rows.Next() {
+		// copy the information from the rows to our variables
+		if err := rows.Scan(&hash, &salt); err != nil {
+			return "null", "null", fmt.Errorf("row scan: %w", err)
+		}
+	}
+
+	// return the hash and salt
+	return hash, salt, err
+
 }
