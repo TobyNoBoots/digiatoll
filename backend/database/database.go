@@ -105,3 +105,31 @@ func GetAreas() ([]types.Area, error) {
 	}
 	return areas, err
 }
+
+func CreateUser(username string, hashpass64 string, salt64 string) (string, error) {
+	message := ""
+
+	connStr := connect()
+
+	// Open a database connection
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		result := err.Error()
+		fmt.Println(result)
+	}
+	defer db.Close()
+
+	// create the insert sql
+	insertSQL := `INSERT INTO data.users (username, passwordhash, passwordsalt) VALUES ($1, $2, $3)`
+
+	// insert the new data
+	_, err = db.Exec(insertSQL, username, hashpass64, salt64)
+
+	if err != nil {
+		message = fmt.Sprintf("Failed to create user: %v", err)
+	} else {
+		message = "User created successfully!"
+	}
+
+	return message, err
+}

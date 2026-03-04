@@ -1,6 +1,7 @@
 package main
 
 import (
+	"digiatoll/backend/account"
 	"digiatoll/backend/database"
 	"digiatoll/backend/gameplay"
 	"net/http"
@@ -16,6 +17,7 @@ func main() {
 	router.Static("/assets", "../frontend/public")
 
 	router.POST("/api/cast", gameplay.Cast)
+	router.POST("/api/signup", account.SignUp)
 
 	router.GET("/api/getAreas", func(c *gin.Context) {
 		areas, areaErr := database.GetAreas()

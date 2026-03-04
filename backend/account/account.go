@@ -3,10 +3,15 @@ package account
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"digiatoll/backend/database"
 	"encoding/base64"
+	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/argon2"
 )
+
+// -------------------------------- password salting and hashing logic
 
 // set the parameters for the hash
 const (
@@ -43,10 +48,43 @@ func HashPassword(plainTextPassword string) (string, string) {
 
 // check the hashed password against the original plain text password
 func CheckPassword(plainTextPassword string, b64salt string, b64hash string) (bool, error) {
+
 	salt, _ := base64.RawStdEncoding.DecodeString(b64salt)
+
 	expectedHash, _ := base64.RawStdEncoding.DecodeString(b64hash)
 
 	calculated := argon2.IDKey([]byte(plainTextPassword), salt, argonTime, argonMemory, argonThreads, uint32(len(expectedHash)))
 
 	return subtle.ConstantTimeCompare(calculated, expectedHash) == 1, nil
+}
+
+// --------------------------------- routes
+// the sign up request
+type SignUpRequest struct {
+	Username string
+	Password string
+}
+
+// create a user account
+func SignUp(c *gin.Context) {
+	var request SignUpRequest
+
+	// hash and incode the passwords
+	hashpass64, salt64 := HashPassword(request.Password)
+
+	// make sure the request is correct
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid sign up request"})
+		return
+	}
+
+	_, err := database.CreateUser(request.Username, hashpass64, salt64)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid sign up request"})
+		return
+	}
+
+	c.JSON(http.StatusOK, "User created successfully")
+
 }
