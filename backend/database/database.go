@@ -151,8 +151,7 @@ func FetchUserLogin(username string) (string, string, error) {
 	// Open a database connection
 	db, err := sql.Open("postgres", connStr)
 	if err != nil {
-		result := err.Error()
-		fmt.Println(result)
+		return "", "", fmt.Errorf("opening DB connection: %w", err)
 	}
 	defer db.Close()
 
@@ -167,7 +166,7 @@ func FetchUserLogin(username string) (string, string, error) {
 
 	for rows.Next() {
 		// copy the information from the rows to our variables
-		if err := rows.Scan(&hash, &salt); err != nil {
+		if err = rows.Scan(&hash, &salt); err != nil {
 			return "null", "null", fmt.Errorf("row scan: %w", err)
 		}
 	}

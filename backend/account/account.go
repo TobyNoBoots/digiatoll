@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"digiatoll/backend/database"
 	"encoding/base64"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -48,6 +49,16 @@ func HashPassword(plainTextPassword string) (string, string) {
 
 // check the hashed password against the original plain text password
 func CheckPassword(plainTextPassword string, b64salt string, b64hash string) (bool, error) {
+	// return error if given empty values
+	if plainTextPassword == "" {
+		return false, fmt.Errorf("password cannot be empty")
+	}
+	if b64salt == "" {
+		return false, fmt.Errorf("salt is missing (user may not exist)")
+	}
+	if b64hash == "" {
+		return false, fmt.Errorf("stored hash is missing (user may not exist)")
+	}
 
 	salt, _ := base64.RawStdEncoding.DecodeString(b64salt)
 
@@ -111,8 +122,15 @@ func SignIn(c *gin.Context) {
 	// compare the stored salt and hash against the provided plaintext password
 	authenticated, passwordErr := CheckPassword(request.Password, storedsalt, storedhash)
 
-	if passwordErr != nil || authenticated == false {
-		c.JSON(http.StatusBadRequest, "Invalid username or password combination")
+	// give error if authentication check errors out
+	if passwordErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Authentication error"})
+		return
+	}
+
+	// give error if authentication fails
+	if !authenticated {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid username or password"})
 		return
 	}
 
