@@ -60,17 +60,14 @@ func CheckPassword(plainTextPassword string, b64salt string, b64hash string) (bo
 
 // --------------------------------- routes
 // the sign up request
-type SignUpRequest struct {
+type AccountRequest struct {
 	Username string
 	Password string
 }
 
 // create a user account
 func SignUp(c *gin.Context) {
-	var request SignUpRequest
-
-	// hash and incode the passwords
-	hashpass64, salt64 := HashPassword(request.Password)
+	var request AccountRequest
 
 	// make sure the request is correct
 	if err := c.ShouldBindJSON(&request); err != nil {
@@ -78,13 +75,16 @@ func SignUp(c *gin.Context) {
 		return
 	}
 
-	_, err := database.CreateUser(request.Username, hashpass64, salt64)
+	// hash and incode the passwords
+	salt64, hashpass64 := HashPassword(request.Password)
+
+	uuid, err := database.CreateUser(request.Username, hashpass64, salt64)
 
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid sign up request"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, "User created successfully")
+	c.JSON(http.StatusOK, gin.H{"message": "User created successfully", "uuid": uuid})
 
 }

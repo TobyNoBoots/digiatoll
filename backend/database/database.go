@@ -7,12 +7,14 @@ import (
 
 	"database/sql"
 	"digiatoll/backend/types"
+	"errors"
 	"fmt" // For printing messages
 	"log" // For logging errors
 	"os"
 
 	// For loading .env files
 	"github.com/joho/godotenv"
+	"github.com/lib/pq"
 	_ "github.com/lib/pq" // Import pq for PostgreSQL driver
 )
 
@@ -107,8 +109,6 @@ func GetAreas() ([]types.Area, error) {
 }
 
 func CreateUser(username string, hashpass64 string, salt64 string) (string, error) {
-	message := ""
-
 	connStr := connect()
 
 	// Open a database connection
@@ -120,16 +120,22 @@ func CreateUser(username string, hashpass64 string, salt64 string) (string, erro
 	defer db.Close()
 
 	// create the insert sql
-	insertSQL := `INSERT INTO data.users (username, passwordhash, passwordsalt) VALUES ($1, $2, $3)`
+	insertSQL := `INSERT INTO data.users (username, passwordhash, passwordsalt) VALUES ($1, $2, $3) RETURNING id`
 
-	// insert the new data
-	_, err = db.Exec(insertSQL, username, hashpass64, salt64)
+	var uuid string
+
+	// insert the new data and return the user id of the newly created entry
+	err = db.QueryRow(insertSQL, username, hashpass64, salt64).Scan(&uuid)
 
 	if err != nil {
-		message = fmt.Sprintf("Failed to create user: %v", err)
-	} else {
-		message = "User created successfully!"
+		// if the error was for a duplicate user, alert the user
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return "null", fmt.Errorf("username already exists: %v", username)
+		} else {
+			return "null", fmt.Errorf("Failed to create user: %v", err)
+		}
 	}
 
-	return message, err
+	return uuid, err
 }
