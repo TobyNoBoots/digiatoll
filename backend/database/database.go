@@ -108,7 +108,11 @@ func GetAreas() ([]types.Area, error) {
 	return areas, err
 }
 
+// --------------------------- user account creation -----------------
+
 // create a user
+// this handles inserting a user as well as creating their profile and inventory
+// I'm using sql transactions to make sure everything happens at the same time and to make sure it undoes any database insertions if the others fail
 func CreateUser(username string, hashpass64 string, salt64 string) (string, error) {
 	connStr := connect()
 
@@ -120,26 +124,94 @@ func CreateUser(username string, hashpass64 string, salt64 string) (string, erro
 	}
 	defer db.Close()
 
+	// ---------------------------- starting the "transaction"
+	transaction, err := db.Begin()
+
+	if err != nil {
+		return "", fmt.Errorf("starting the transaction: %w", err)
+	}
+
+	// we can defer to the start of this transcation here if anything further down fails
+	defer func() {
+		_ = transaction.Rollback()
+	}()
+
+	uuid, err := insertUser(transaction, username, hashpass64, salt64)
+	if err != nil {
+		// this will trigger our rollback from earlier if it fails
+		return "", err
+	}
+
+	if err = insertProfile(transaction, uuid, username); err != nil {
+		return "", err
+	}
+
+	if err = insertInventory(transaction, uuid); err != nil {
+		return "", err
+	}
+
+	// if we make it this far, we can assume that we didn't get any errors. we can go ahead with committing transaction
+	if err = transaction.Commit(); err != nil {
+		return "", fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return uuid, nil
+
+}
+
+func insertUser(transaction *sql.Tx, username string, hashPass64 string, salt64 string) (string, error) {
+	// insert the user into the database
+
 	// create the insert sql
 	insertSQL := `INSERT INTO data.users (username, passwordhash, passwordsalt) VALUES ($1, $2, $3) RETURNING id`
 
 	var uuid string
 
 	// insert the new data and return the user id of the newly created entry
-	err = db.QueryRow(insertSQL, username, hashpass64, salt64).Scan(&uuid)
+	err := transaction.QueryRow(insertSQL, username, hashPass64, salt64).Scan(&uuid)
 
 	if err != nil {
 		// if the error was for a duplicate user, alert the user
 		var pgErr *pq.Error
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return "null", fmt.Errorf("username already exists: %v", username)
-		} else {
-			return "null", fmt.Errorf("Failed to create user: %v", err)
+			return "", fmt.Errorf("username already exists: %v", username)
 		}
+		return "", fmt.Errorf("Failed to create user: %v", err)
 	}
 
-	return uuid, err
+	return uuid, nil
 }
+
+func insertProfile(transaction *sql.Tx, uuid string, username string) error {
+	insertSQL := `INSERT INTO data.userprofiles (userid, nickname, bio) VALUES ($1, $2, $3)`
+
+	_, err := transaction.Exec(insertSQL, uuid, username, "")
+
+	// return an error if we get one
+	if err != nil {
+		return fmt.Errorf("Failed to create user: %v", err)
+	}
+	// if we return nothing, we can assume that the transaction was successful
+	return nil
+
+}
+
+func insertInventory(transaction *sql.Tx, uuid string) error {
+	insertSQL := `INSERT INTO data.inventories (userid) VALUES ($1)`
+
+	_, err := transaction.Exec(insertSQL, uuid)
+
+	// return an error if we get one
+	if err != nil {
+		return fmt.Errorf("Failed to create user: %v", err)
+	}
+	// if we return nothing, we can assume that the transaction was successful
+	return nil
+
+}
+
+// -----------------------------------------------------------
+// ------------------------------- user authentication
 
 // grab a user's hash and salt for authentication
 func FetchUserLogin(username string) (string, string, error) {
