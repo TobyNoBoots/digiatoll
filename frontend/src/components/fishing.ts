@@ -1,5 +1,6 @@
 import { sendJsonData } from "./toolkit";
 import type { Item } from "./data.model";
+import { getInventory } from "./inventory";
 
 let areaId: string | null = "";
 // setup the page
@@ -15,11 +16,13 @@ export function init() {
     } else {
         document.getElementById('castBtn')?.addEventListener('click', cast);
     }
+
+    getInventory()
 }
 
 export async function cast() {
     if (areaId) {
-        // @TODO move this html element formatting logic to a seperate function
+        // TODO move this html element formatting logic to a seperate function
         let oldText: string = "";
 
         const catchDiv = document.getElementById('catchResult') as HTMLDivElement;
@@ -36,8 +39,6 @@ export async function cast() {
         let jsonBody = { "areaId": parseInt(areaId) }
         let result: any = await sendJsonData('/api/cast/', "POST", jsonBody);
 
-
-
         if (result.error) {
             catchDiv.innerHTML = `Whoops! Something went wrong...`;
         } else {
@@ -47,6 +48,8 @@ export async function cast() {
 
             castBtn.innerHTML = oldText;
             castBtn.disabled = false;
+            getInventory()
+
         }
     }
 }

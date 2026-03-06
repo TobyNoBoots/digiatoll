@@ -57,7 +57,7 @@ func GetItems(areaId int, itemType int) ([]types.Item, error) {
 	rows, err := db.Query("SELECT * FROM data.item WHERE areaId = $1 AND type = $2", areaId, itemType)
 
 	if err != nil {
-		fmt.Println(err)
+		return nil, fmt.Errorf("error: %w", err)
 	}
 
 	defer rows.Close() // Ensure connection closes after function ends
@@ -72,6 +72,30 @@ func GetItems(areaId int, itemType int) ([]types.Item, error) {
 		items = append(items, item)
 	}
 	return items, err
+}
+
+// get an item by id
+func GetItembyId(itemId int) (types.Item, error) {
+	connStr := connect()
+
+	// Open a database connection
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		result := err.Error()
+		fmt.Println(result)
+	}
+	defer db.Close()
+
+	//initalize the items array
+	var item types.Item
+	// query the database
+	err = db.QueryRow("SELECT * FROM data.item WHERE id = $1", itemId).Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId)
+
+	if err != nil {
+		return types.Item{}, fmt.Errorf("row scan: %w", err)
+	}
+
+	return item, err
 }
 
 // return all the areas

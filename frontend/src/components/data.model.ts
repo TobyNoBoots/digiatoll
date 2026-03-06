@@ -16,3 +16,13 @@ export interface Area {
     Description: string
     Sprite: string
 }
+
+export interface Inventory {
+    Currency: number
+    InventorySlots: InventorySlot[]
+}
+
+export interface InventorySlot {
+    SlotNumber: number
+    ItemId: number
+}
