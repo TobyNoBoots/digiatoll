@@ -13,6 +13,7 @@ import (
 	"os"
 
 	// For loading .env files
+
 	"github.com/joho/godotenv"
 	"github.com/lib/pq"
 	_ "github.com/lib/pq" // Import pq for PostgreSQL driver
@@ -108,7 +109,9 @@ func GetAreas() ([]types.Area, error) {
 	return areas, err
 }
 
-// --------------------------- user account creation -----------------
+// -----------------------------------------------------------
+// --------------------------- user account creation
+// -----------------------------------------------------------
 
 // create a user
 // this handles inserting a user as well as creating their profile and inventory
@@ -212,6 +215,7 @@ func insertInventory(transaction *sql.Tx, uuid string) error {
 
 // -----------------------------------------------------------
 // ------------------------------- user authentication
+// -----------------------------------------------------------
 
 // grab a user's hash and salt for authentication
 func FetchUserLogin(username string) (string, string, error) {
@@ -245,5 +249,157 @@ func FetchUserLogin(username string) (string, string, error) {
 
 	// return the hash and salt
 	return hash, salt, err
+
+}
+
+// -----------------------------------------------------------
+// ------------------------------- Inventory
+// -----------------------------------------------------------
+
+func FetchInventory(uuid string) (types.Inventory, error) {
+	connStr := connect()
+
+	// Open a database connection
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		result := err.Error()
+		fmt.Println(result)
+	}
+	defer db.Close()
+
+	// ---------------------------- starting the "transaction"
+	transaction, err := db.Begin()
+
+	if err != nil {
+		return types.Inventory{}, fmt.Errorf("starting the transaction: %w", err)
+	}
+
+	// we can defer to the start of this transcation here if anything further down fails
+	defer func() {
+		_ = transaction.Rollback()
+	}()
+
+	inventory, err := retrieveUserInventoryTable(transaction, uuid)
+	if err != nil {
+		// this will trigger our rollback from earlier if it fails
+		return types.Inventory{}, err
+	}
+
+	inventorySlots, err := retrieveUserInventorySlots(transaction, inventory.Id)
+	if err != nil {
+		// this will trigger our rollback from earlier if it fails
+		return types.Inventory{}, err
+	}
+	inventory.InventorySlots = inventorySlots
+
+	if err := transaction.Commit(); err != nil {
+		return types.Inventory{}, fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return inventory, nil
+}
+
+func retrieveUserInventoryTable(transaction *sql.Tx, uuid string) (types.Inventory, error) {
+	//initalize the inventory
+	var inventory types.Inventory
+
+	selectSQL := `SELECT id, userid, currency FROM data.inventories WHERE userid = $1`
+	// query the database
+	err := transaction.QueryRow(selectSQL, uuid).Scan(&inventory.Id, &inventory.UserId, &inventory.Currency)
+
+	if err != nil {
+		return inventory, fmt.Errorf("error: %w", err)
+	}
+
+	return inventory, nil
+}
+
+func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]types.InventorySlot, error) {
+	//initalize the inventory
+	var inventorySlots []types.InventorySlot
+
+	selectSQL := `SELECT slot, itemid FROM data.inventoryslots WHERE inventoryid = $1 ORDER BY slot ASC`
+	// query the database
+	rows, err := transaction.Query(selectSQL, inventoryId)
+
+	if err != nil {
+		return nil, fmt.Errorf("error: %w", err)
+	}
+
+	defer rows.Close() // Ensure connection closes after function ends
+
+	// push each row to the inventoryslot array
+	for rows.Next() {
+		var inventorySlot types.InventorySlot
+		// Scan each column into the struct fields
+		if err := rows.Scan(&inventorySlot.SlotNumber, &inventorySlot.ItemId); err != nil {
+			return nil, fmt.Errorf("row scan: %w", err)
+		}
+		inventorySlots = append(inventorySlots, inventorySlot)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("reading rows: %w", err)
+	}
+	return inventorySlots, nil
+}
+
+func AddItemToInventory(uuid string, itemId string) error {
+	connStr := connect()
+
+	// Open a database connection
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		result := err.Error()
+		fmt.Println(result)
+	}
+	defer db.Close()
+
+	// ---------------------------- starting the "transaction"
+	transaction, err := db.Begin()
+
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+
+	// retrieve the inventory to grab the inventoryid
+	inventory, err := retrieveUserInventoryTable(transaction, uuid)
+	if err != nil {
+		return fmt.Errorf("retrieving inventory: %w", err)
+	}
+
+	inventoryId := inventory.Id
+
+	var maxSlot sql.NullInt64
+	const maxSlotSQL = `
+		SELECT MAX(slot) FROM data.inventoryslots
+		WHERE inventoryid = $1;
+	`
+	err = transaction.QueryRow(maxSlotSQL, inventoryId).Scan(&maxSlot)
+	if err != nil {
+		return fmt.Errorf("querying max slot: %w", err)
+	}
+
+	nextSlot := int64(1) // default when there are no rows yet
+
+	if maxSlot.Valid {
+		nextSlot = maxSlot.Int64 + 1
+	}
+
+	const insertSQL = `
+		INSERT INTO data.inventoryslots (inventoryid, slot, itemid)
+		VALUES ($1, $2, $3);
+	`
+	_, err = transaction.Exec(insertSQL, inventoryId, nextSlot, itemId)
+	if err != nil {
+		return fmt.Errorf("inserting into new slot: %w", err)
+	}
+
+	// commit the transaction
+	if err := transaction.Commit(); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return nil
 
 }

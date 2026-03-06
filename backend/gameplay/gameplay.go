@@ -4,6 +4,7 @@ import (
 	"digiatoll/backend/database"
 	"math/rand"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -56,6 +57,9 @@ func Cast(c *gin.Context) {
 	}
 	// randomly select an index from the array and return it
 	catch := items[rand.Intn(len(items))]
+
+	userId := "586d2246-c300-4132-8890-6b389cdecf5a"
+	database.AddItemToInventory(userId, strconv.Itoa(catch.Id))
 
 	c.JSON(http.StatusOK, catch)
 

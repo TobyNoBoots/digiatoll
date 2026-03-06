@@ -35,11 +35,11 @@ type UserProfile struct {
 type Inventory struct {
 	Id             string
 	UserId         string
+	Currency       float32
 	InventorySlots []InventorySlot
 }
 
 type InventorySlot struct {
 	SlotNumber int
-	Item       Item
-	Quantity   int
+	ItemId     string
 }

@@ -70,10 +70,19 @@ func CheckPassword(plainTextPassword string, b64salt string, b64hash string) (bo
 }
 
 // --------------------------------- routes
-// the sign up request
+// --------------------- request structs
 type AccountRequest struct {
 	Username string
 	Password string
+}
+
+type GetInventoryRequest struct {
+	Uuid string
+}
+
+type SetInventoryRequest struct {
+	Uuid   string
+	ItemId string
 }
 
 // create a user account
@@ -135,5 +144,45 @@ func SignIn(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Authenticated!"})
+
+}
+
+func GetInventory(c *gin.Context) {
+	var request GetInventoryRequest
+
+	// make sure the request is correct
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+		return
+	}
+
+	inventory, err := database.FetchInventory(request.Uuid)
+
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, inventory)
+
+}
+
+func SetInventory(c *gin.Context) {
+	var request SetInventoryRequest
+
+	// make sure the request is correct
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+		return
+	}
+
+	err := database.AddItemToInventory(request.Uuid, request.ItemId)
+
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, "Item added to inventory")
 
 }

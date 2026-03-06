@@ -17,8 +17,10 @@ func main() {
 	router.Static("/assets", "../frontend/public")
 
 	router.POST("/api/cast", gameplay.Cast)
-	router.POST("/api/signup", account.SignUp)
-	router.POST("/api/signin", account.SignIn)
+	router.POST("/api/user/signup", account.SignUp)
+	router.POST("/api/user/signin", account.SignIn)
+	router.POST("/api/user/getinventory", account.GetInventory)
+	router.POST("/api/user/setinventory", account.SetInventory)
 
 	router.GET("/api/getAreas", func(c *gin.Context) {
 		areas, areaErr := database.GetAreas()
