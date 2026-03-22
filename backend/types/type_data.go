@@ -41,5 +41,5 @@ type Inventory struct {
 
 type InventorySlot struct {
 	SlotNumber int
-	ItemId     int
+	Item       Item
 }

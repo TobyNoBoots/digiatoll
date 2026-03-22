@@ -302,8 +302,7 @@ func retrieveUserInventoryTable(transaction *sql.Tx, uuid string) (types.Invento
 func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]types.InventorySlot, error) {
 	//initalize the inventory
 	var inventorySlots []types.InventorySlot
-
-	selectSQL := `SELECT slot, itemid FROM data.inventoryslots WHERE inventoryid = $1 ORDER BY slot ASC`
+	selectSQL := `SELECT s.slot, i.id, i.name, i.type, i.description, i.sprite, i.sellprice, i.areaid  FROM data.inventoryslots s JOIN data.item i ON s.itemid = i.id WHERE inventoryid = $1 ORDER BY s.slot ASC`
 	// query the database
 	rows, err := transaction.Query(selectSQL, inventoryId)
 
@@ -316,10 +315,13 @@ func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]type
 	// push each row to the inventoryslot array
 	for rows.Next() {
 		var inventorySlot types.InventorySlot
+		var item types.Item
+
 		// Scan each column into the struct fields
-		if err := rows.Scan(&inventorySlot.SlotNumber, &inventorySlot.ItemId); err != nil {
+		if err := rows.Scan(&inventorySlot.SlotNumber, &item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)
 		}
+		inventorySlot.Item = item
 		inventorySlots = append(inventorySlots, inventorySlot)
 	}
 

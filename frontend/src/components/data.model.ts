@@ -24,5 +24,5 @@ export interface Inventory {
 
 export interface InventorySlot {
     SlotNumber: number
-    ItemId: number
+    Item: Item
 }

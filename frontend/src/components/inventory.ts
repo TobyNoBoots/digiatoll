@@ -1,4 +1,4 @@
-import type { Inventory, InventorySlot, Item } from "./data.model";
+import type { Inventory, InventorySlot } from "./data.model";
 import { sendJsonData } from "./toolkit";
 
 
@@ -14,14 +14,13 @@ export async function getInventory() {
 
     inventoryContainer.innerHTML = "";
 
+    console.log(inventory);
 
     if (inventorySlots != null) {
         for (const slot of inventorySlots) {
-            let result: any = await getItem(slot.ItemId);
-            let item: Item = result;
             const pTag: HTMLParagraphElement = document.createElement('p');
 
-            pTag.innerHTML = item.Name;
+            pTag.innerHTML = slot.Item.Name;
 
             if (inventoryContainer) {
                 inventoryContainer.appendChild(pTag);
@@ -30,10 +29,4 @@ export async function getInventory() {
             }
         };
     }
-}
-
-export async function getItem(itemId: number) {
-    let jsonBody = { "ItemId": itemId }
-    let result: any = await sendJsonData('/api/getItem', "POST", jsonBody);
-    return result;
 }
