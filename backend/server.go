@@ -10,6 +10,12 @@ import (
 )
 
 func main() {
+	// set up the database connection pool
+	database.LoadEnv()
+	if err := database.Database(); err != nil {
+		panic(err)
+	}
+
 	// serve static files using gin
 	router := gin.Default()
 	router.SetTrustedProxies([]string{"172.22.0.1", "172.17.0.1:8080/", "192.168.2.132"})

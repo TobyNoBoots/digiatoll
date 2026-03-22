@@ -11,6 +11,7 @@ import (
 	"fmt" // For printing messages
 	"log" // For logging errors
 	"os"
+	"time"
 
 	// For loading .env files
 
@@ -19,38 +20,47 @@ import (
 	_ "github.com/lib/pq" // Import pq for PostgreSQL driver
 )
 
-// return the connection string
-func connect() string {
-	// load the .env
-	err := godotenv.Load()
-	if err != nil {
+// declare the database variable. we will reuse this
+var db *sql.DB
+
+// load our .env
+// must be called by the main function
+func LoadEnv() {
+	if err := godotenv.Load(); err != nil {
 		log.Fatal(err)
 	}
+}
 
-	// define the parameters for the connection string from the .env
-	dbHost := os.Getenv("DB_HOST")
-	dbUser := os.Getenv("DB_USER")
-	dbPass := os.Getenv("DB_PASSWORD")
-	dbName := os.Getenv("DB_DATABASE")
+// build the connection string
+func buildConnStr() string {
+	return fmt.Sprintf(
+		"host=%s user=%s password=%s dbname=%s sslmode=disable",
+		os.Getenv("DB_HOST"),
+		os.Getenv("DB_USER"),
+		os.Getenv("DB_PASSWORD"),
+		os.Getenv("DB_DATABASE"),
+	)
+}
 
-	// Define the connection string with PostgreSQL credentials
-	connStr := fmt.Sprintf("host=%s user=%s password=%s dbname=%s sslmode=disable", dbHost, dbUser, dbPass, dbName)
+// return a database pool after connecting
+// must be called by the main function
+func Database() error {
+	var err error
+	db, err = sql.Open("postgres", buildConnStr())
 
-	return connStr
+	if err != nil {
+		return fmt.Errorf("error: %w", err)
+	}
+
+	db.SetMaxOpenConns(25)
+	db.SetMaxIdleConns(10)
+	db.SetConnMaxLifetime(time.Hour)
+
+	return db.Ping()
 }
 
 // this function will return all the rows in the item table that corrospond to the area id
 func GetItems(areaId int, itemType int) ([]types.Item, error) {
-	connStr := connect()
-
-	// Open a database connection
-	db, err := sql.Open("postgres", connStr)
-	if err != nil {
-		result := err.Error()
-		fmt.Println(result)
-	}
-	defer db.Close()
-
 	//initalize the items array
 	var items []types.Item
 	// query the database
@@ -76,20 +86,10 @@ func GetItems(areaId int, itemType int) ([]types.Item, error) {
 
 // get an item by id
 func GetItembyId(itemId int) (types.Item, error) {
-	connStr := connect()
-
-	// Open a database connection
-	db, err := sql.Open("postgres", connStr)
-	if err != nil {
-		result := err.Error()
-		fmt.Println(result)
-	}
-	defer db.Close()
-
 	//initalize the items array
 	var item types.Item
 	// query the database
-	err = db.QueryRow("SELECT * FROM data.item WHERE id = $1", itemId).Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId)
+	err := db.QueryRow("SELECT * FROM data.item WHERE id = $1", itemId).Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId)
 
 	if err != nil {
 		return types.Item{}, fmt.Errorf("row scan: %w", err)
@@ -100,16 +100,6 @@ func GetItembyId(itemId int) (types.Item, error) {
 
 // return all the areas
 func GetAreas() ([]types.Area, error) {
-	connStr := connect()
-
-	// Open a database connection
-	db, err := sql.Open("postgres", connStr)
-	if err != nil {
-		result := err.Error()
-		fmt.Println(result)
-	}
-	defer db.Close()
-
 	//initalize the area array
 	var areas []types.Area
 	// query the database
@@ -141,16 +131,6 @@ func GetAreas() ([]types.Area, error) {
 // this handles inserting a user as well as creating their profile and inventory
 // I'm using sql transactions to make sure everything happens at the same time and to make sure it undoes any database insertions if the others fail
 func CreateUser(username string, hashpass64 string, salt64 string) (string, error) {
-	connStr := connect()
-
-	// Open a database connection
-	db, err := sql.Open("postgres", connStr)
-	if err != nil {
-		result := err.Error()
-		fmt.Println(result)
-	}
-	defer db.Close()
-
 	// ---------------------------- starting the "transaction"
 	transaction, err := db.Begin()
 
@@ -186,9 +166,8 @@ func CreateUser(username string, hashpass64 string, salt64 string) (string, erro
 
 }
 
+// insert the user into the database
 func insertUser(transaction *sql.Tx, username string, hashPass64 string, salt64 string) (string, error) {
-	// insert the user into the database
-
 	// create the insert sql
 	insertSQL := `INSERT INTO data.users (username, passwordhash, passwordsalt) VALUES ($1, $2, $3) RETURNING id`
 
@@ -246,14 +225,6 @@ func FetchUserLogin(username string) (string, string, error) {
 	// set up the variables to hold the hash and salt
 	var salt string
 	var hash string
-	connStr := connect()
-
-	// Open a database connection
-	db, err := sql.Open("postgres", connStr)
-	if err != nil {
-		return "", "", fmt.Errorf("opening DB connection: %w", err)
-	}
-	defer db.Close()
 
 	// query the database and return the hash and salt if the user exits
 	rows, err := db.Query("SELECT passwordhash, passwordsalt FROM data.users WHERE username = $1", username)
@@ -281,16 +252,6 @@ func FetchUserLogin(username string) (string, string, error) {
 // -----------------------------------------------------------
 
 func FetchInventory(uuid string) (types.Inventory, error) {
-	connStr := connect()
-
-	// Open a database connection
-	db, err := sql.Open("postgres", connStr)
-	if err != nil {
-		result := err.Error()
-		fmt.Println(result)
-	}
-	defer db.Close()
-
 	// ---------------------------- starting the "transaction"
 	transaction, err := db.Begin()
 
@@ -369,16 +330,6 @@ func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]type
 }
 
 func AddItemToInventory(uuid string, itemId string) error {
-	connStr := connect()
-
-	// Open a database connection
-	db, err := sql.Open("postgres", connStr)
-	if err != nil {
-		result := err.Error()
-		fmt.Println(result)
-	}
-	defer db.Close()
-
 	// ---------------------------- starting the "transaction"
 	transaction, err := db.Begin()
 
