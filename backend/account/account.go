@@ -6,9 +6,14 @@ import (
 	"digiatoll/backend/database"
 	"encoding/base64"
 	"fmt"
+	"log"
 	"net/http"
+	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/joho/godotenv"
 	"golang.org/x/crypto/argon2"
 )
 
@@ -32,6 +37,17 @@ func generateSalt() []byte {
 	rand.Read(salt)
 	return salt
 }
+
+// --------------------- JWT config
+// load the env
+func LoadEnv() {
+	if err := godotenv.Load(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+var tokenExpirationTime = 24 * time.Hour
+var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 
 // hash a password
 func HashPassword(plainTextPassword string) (string, string) {
@@ -85,6 +101,17 @@ type SetInventoryRequest struct {
 	ItemId string
 }
 
+type TokenResponse struct {
+	Token     string
+	ExpiresAt int64
+}
+
+type Claims struct {
+	UserID   string
+	Username string
+	jwt.RegisteredClaims
+}
+
 // create a user account
 func SignUp(c *gin.Context) {
 	var request AccountRequest
@@ -120,7 +147,7 @@ func SignIn(c *gin.Context) {
 	}
 
 	// grab the salt and hash for the provided username
-	storedhash, storedsalt, err := database.FetchUserLogin(request.Username)
+	storedhash, storedsalt, userId, err := database.FetchUserLogin(request.Username)
 
 	// check for error in database return
 	if err != nil {
@@ -139,11 +166,36 @@ func SignIn(c *gin.Context) {
 
 	// give error if authentication fails
 	if !authenticated {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid username or password"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Authentication error"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Authenticated!"})
+	// JWT claim
+	claims := Claims{
+		UserID:   userId,
+		Username: request.Username,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(tokenExpirationTime)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Issuer:    "digiatoll",
+		},
+	}
+
+	// JWT token
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	tokenString, err := token.SignedString(jwtSecret)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate token"})
+		return
+	}
+
+	// TODO make the server store this as a cookie
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Authenticated!",
+		"token":   tokenString,
+		"userId":  userId,
+	})
 
 }
 
