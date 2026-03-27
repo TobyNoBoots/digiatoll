@@ -2,6 +2,7 @@ package gameplay
 
 import (
 	"digiatoll/backend/database"
+	"digiatoll/backend/types"
 	"math/rand"
 	"net/http"
 	"strconv"
@@ -21,6 +22,8 @@ func weightedChance() int {
 
 	// create a switch case for our percentages
 	switch {
+	case n < 50:
+		return 99
 	case n < 75:
 		return 0 //trash was caught
 	case n < 95:
@@ -41,6 +44,14 @@ func Cast(c *gin.Context) {
 	}
 
 	itemType := weightedChance()
+
+	// if we get 99 (ie: no item caught) return nothing
+	if itemType == 99 {
+		var nothing types.Item
+		nothing.ItemType = 99
+		c.JSON(http.StatusOK, nothing)
+		return
+	}
 
 	items, itemErr := database.GetItems(request.Id, itemType)
 

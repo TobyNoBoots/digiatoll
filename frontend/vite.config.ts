@@ -23,6 +23,8 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         test: resolve(__dirname, '/page/add-fish/index.html'),
         catch: resolve(__dirname, '/page/catch/index.html'),
+        signin: resolve(__dirname, '/page/account/signin/index.html'),
+        signup: resolve(__dirname, '/page/account/signup/index.html'),
       }
     }
   }

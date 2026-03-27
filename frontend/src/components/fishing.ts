@@ -44,8 +44,13 @@ export async function cast() {
         } else {
             // construct the item from the result
             let item: Item = result;
-            catchDiv.innerHTML = `You caught a ${item.Name}!`;
 
+            // if we catch nothing...
+            if (item.ItemType == 99) {
+                catchDiv.innerHTML = `You didn't catch anything`;
+            } else {
+                catchDiv.innerHTML = `You caught a ${item.Name}!`;
+            }
             castBtn.innerHTML = oldText;
             castBtn.disabled = false;
             getInventory()

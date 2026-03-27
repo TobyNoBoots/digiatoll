@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>digiatoll - sign up</title>
+    <link rel="stylesheet" type="text/css" href="/src/style.css">
+
+</head>
+
+<body class="g-body">
+    <div class="p-signup">
+        <h1>sign up</h1>
+
+        <form id="s-account-form">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" maxlength="25" required></input>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required></input>
+
+            <button type="submit" id="submit">Sign up</button>
+        </form>
+
+        <p id="verdict" style="display: none;"></p>
+
+    </div>
+
+
+    <script type="module" src="/src/components/account/signup.ts"></script>
+</body>
+
+</html>

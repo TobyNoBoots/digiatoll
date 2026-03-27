@@ -14,8 +14,6 @@ export async function getInventory() {
 
     inventoryContainer.innerHTML = "";
 
-    console.log(inventory);
-
     if (inventorySlots != null) {
         for (const slot of inventorySlots) {
             const pTag: HTMLParagraphElement = document.createElement('p');

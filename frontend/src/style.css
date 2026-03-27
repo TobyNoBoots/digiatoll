@@ -1,7 +1,10 @@
 .g-body {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-content: center;
+  justify-self: center;
+
 }
 
 /* wildcard for anything that starts with "p"
@@ -22,4 +25,18 @@ this is useful for the 'p' in our GPS
   flex-direction: column;
   text-align: center;
   gap: 4px;
+}
+
+.p-signup,
+.p-signin {
+  text-align: center;
+
+  #s-account-form {
+    flex-direction: column;
+    display: flex;
+    gap: 10px;
+    text-align: center;
+    justify-self: center;
+    max-width: 500px;
+  }
 }
