@@ -40,6 +40,9 @@ type Inventory struct {
 }
 
 type InventorySlot struct {
-	SlotNumber int
-	Item       Item
+	Id          int
+	InventoryId string
+	ItemId      int
+	SlotNumber  int
+	Item        Item
 }

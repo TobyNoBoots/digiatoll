@@ -4,8 +4,9 @@
 export async function getJsonData(url: string) {
   // try to catch the response
   try {
-    const response: Response = await fetch(url);
-    const data: any = await response.json();
+    const response: Response = await fetch(url, {
+      credentials: "include"
+    }); const data: any = await response.json();
     return data;
     // if we get an error, return null
   } catch (error: any) {
@@ -20,6 +21,10 @@ export async function sendJsonData(url: string, method: string, JSONBody: any) {
     url, {
     method: method,
     body: JSON.stringify(JSONBody),
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
   });
 
   const data: any = await response.json();

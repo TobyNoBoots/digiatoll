@@ -332,6 +332,51 @@ func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]type
 	return inventorySlots, nil
 }
 
+func SellItem(userId string, slotId int) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("could not start transaction: %w", err)
+	}
+	defer tx.Rollback() // safe rollback if commit not reached
+
+	// fetch slot with ownership check
+	var slot types.InventorySlot
+	var sellPrice int
+	querySlot := `
+        SELECT s.id, s.inventoryid, s.itemid, s.slot, it.sellprice
+        FROM data.inventoryslots s
+        JOIN data.inventories i ON s.inventoryid = i.id
+        JOIN data.item it ON s.itemid = it.id
+        WHERE s.id = $1 AND i.userid = $2
+        FOR UPDATE
+    `
+	err = tx.QueryRow(querySlot, slotId, userId).Scan(
+		&slot.Id, &slot.InventoryId, &slot.ItemId, &slot.SlotNumber, &sellPrice,
+	)
+	if err != nil {
+		return fmt.Errorf("slot not found or not yours: %w", err)
+	}
+
+	// remove the item from the slot (or mark empty)
+	_, err = tx.Exec(`DELETE FROM data.inventoryslots WHERE id = $1`, slotId)
+	if err != nil {
+		return fmt.Errorf("failed to remove item: %w", err)
+	}
+
+	// add sellPrice to user's currency
+	_, err = tx.Exec(`UPDATE data.users SET currency = currency + $1 WHERE uuid = $2`, sellPrice, userId)
+	if err != nil {
+		return fmt.Errorf("failed to add currency: %w", err)
+	}
+
+	// commit transaction
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	return nil
+}
+
 func AddItemToInventory(uuid string, itemId string) error {
 	// ---------------------------- starting the "transaction"
 	transaction, err := db.Begin()

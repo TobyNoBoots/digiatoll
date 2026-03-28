@@ -38,16 +38,12 @@ func generateSalt() []byte {
 	return salt
 }
 
-// --------------------- JWT config
 // load the env
 func LoadEnv() {
 	if err := godotenv.Load(); err != nil {
 		log.Fatal(err)
 	}
 }
-
-var tokenExpirationTime = 24 * time.Hour
-var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 
 // hash a password
 func HashPassword(plainTextPassword string) (string, string) {
@@ -107,7 +103,6 @@ type TokenResponse struct {
 }
 
 type Claims struct {
-	UserID   string
 	Username string
 	jwt.RegisteredClaims
 }
@@ -139,6 +134,12 @@ func SignUp(c *gin.Context) {
 // create a user account
 func SignIn(c *gin.Context) {
 	var request AccountRequest
+
+	// load the env
+	LoadEnv()
+	// --------------------- JWT config
+	var tokenExpirationTime = 24 * time.Hour
+	var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 
 	// make sure the request is correct
 	if err := c.ShouldBindJSON(&request); err != nil {
@@ -172,9 +173,9 @@ func SignIn(c *gin.Context) {
 
 	// JWT claim
 	claims := Claims{
-		UserID:   userId,
 		Username: request.Username,
 		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   userId,
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(tokenExpirationTime)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			Issuer:    "digiatoll",
@@ -190,13 +191,17 @@ func SignIn(c *gin.Context) {
 		return
 	}
 
-	// TODO make the server store this as a cookie
-	c.JSON(http.StatusOK, gin.H{
-		"message": "Authenticated!",
-		"token":   tokenString,
-		"userId":  userId,
-	})
+	c.SetCookie(
+		"user",
+		tokenString,
+		3600,
+		"/",
+		"",
+		false,
+		true,
+	)
 
+	c.JSON(http.StatusOK, gin.H{"message": "signed in"})
 }
 
 func GetInventory(c *gin.Context) {

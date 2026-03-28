@@ -12,7 +12,11 @@ import (
 
 // construct the JSON requests
 type CastRequest struct {
-	Id int `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
+	AreaId int `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
+}
+
+type SellRequest struct {
+	SlotId int `json:"slotId" binding:"required"`
 }
 
 // TODO set this up so the RNG can be manipulated based on the user's equipment
@@ -53,7 +57,7 @@ func Cast(c *gin.Context) {
 		return
 	}
 
-	items, itemErr := database.GetItems(request.Id, itemType)
+	items, itemErr := database.GetItems(request.AreaId, itemType)
 
 	// print an error if we get one
 	if itemErr != nil {
@@ -73,5 +77,30 @@ func Cast(c *gin.Context) {
 	database.AddItemToInventory(userId, strconv.Itoa(catch.Id))
 
 	c.JSON(http.StatusOK, catch)
+
+}
+
+// sell an item
+func Sell(c *gin.Context) {
+	var request SellRequest
+
+	// check if the request contains the slotId. if it doesn't, return an error
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid slotId"})
+		return
+	}
+
+	// grab the userid from the JWT
+	userID := c.GetString("UserId")
+
+	// sell the item
+	err := database.SellItem(userID, request.SlotId)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Success!"})
 
 }

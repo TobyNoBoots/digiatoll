@@ -4,9 +4,13 @@ import (
 	"digiatoll/backend/account"
 	"digiatoll/backend/database"
 	"digiatoll/backend/gameplay"
+	"fmt"
 	"net/http"
+	"os"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 func main() {
@@ -18,6 +22,23 @@ func main() {
 
 	// serve static files using gin
 	router := gin.Default()
+
+	router.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"http://localhost:5173"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE"},
+		AllowHeaders:     []string{"Content-Type"},
+		AllowCredentials: true,
+	}))
+
+	// set authorized routes
+	authorized := router.Group("/")
+	authorized.Use(JTWMiddleWare())
+	{
+		authorized.POST("/api/user/sellitem", gameplay.Sell)
+		authorized.POST("/api/user/getinventory", account.GetInventory)
+		authorized.POST("/api/user/setinventory", account.SetInventory)
+	}
+
 	router.SetTrustedProxies([]string{"172.22.0.1", "172.17.0.1:8080/", "192.168.2.132"})
 
 	router.Static("/assets", "../frontend/public")
@@ -25,8 +46,7 @@ func main() {
 	router.POST("/api/cast", gameplay.Cast)
 	router.POST("/api/user/signup", account.SignUp)
 	router.POST("/api/user/signin", account.SignIn)
-	router.POST("/api/user/getinventory", account.GetInventory)
-	router.POST("/api/user/setinventory", account.SetInventory)
+
 	router.GET("/api/getAreas", func(c *gin.Context) {
 		areas, areaErr := database.GetAreas()
 
@@ -63,4 +83,46 @@ func main() {
 
 	// Listen and serve on 0.0.0.0:8080
 	router.Run(":8080")
+}
+
+// JWT middleware
+func JTWMiddleWare() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// get token from the http cookie
+		tokenStr, err := c.Cookie("user")
+		if err != nil {
+			c.AbortWithStatusJSON(401, gin.H{"error": "missing token"})
+			return
+		}
+
+		// parse claims
+		claims := &account.Claims{}
+
+		var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
+
+		token, err := jwt.ParseWithClaims(tokenStr, claims, func(token *jwt.Token) (interface{}, error) {
+			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+				return nil, fmt.Errorf("unexpected signing method")
+			}
+			return jwtSecret, nil
+		})
+
+		if err != nil || !token.Valid {
+			fmt.Println(token)
+			c.AbortWithStatusJSON(401, gin.H{"error": "invalid token"})
+			return
+		}
+
+		// extract userId from "sub"
+		if claims.Subject == "" {
+			c.AbortWithStatusJSON(401, gin.H{"error": "invalid token payload"})
+			return
+		}
+
+		// store in context
+		c.Set("userId", claims.Subject)
+
+		// continue
+		c.Next()
+	}
 }

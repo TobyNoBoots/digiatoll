@@ -27,16 +27,25 @@ this is useful for the 'p' in our GPS
   gap: 4px;
 }
 
-.p-signup,
-.p-signin {
+#s-account-form {
+  flex-direction: column;
+  display: flex;
+  gap: 10px;
   text-align: center;
+  justify-self: center;
+  max-width: 500px;
+}
 
-  #s-account-form {
-    flex-direction: column;
-    display: flex;
-    gap: 10px;
-    text-align: center;
-    justify-self: center;
-    max-width: 500px;
+#s-inventory-container {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  grid-template-rows: repeat(5, 32px);
+  gap: 3px;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border: 1px solid black;
   }
 }
