@@ -73,7 +73,7 @@ func Cast(c *gin.Context) {
 	// randomly select an index from the array and return it
 	catch := items[rand.Intn(len(items))]
 
-	userId := "586d2246-c300-4132-8890-6b389cdecf5a"
+	userId := c.GetString("userId")
 	database.AddItemToInventory(userId, strconv.Itoa(catch.Id))
 
 	c.JSON(http.StatusOK, catch)
@@ -91,10 +91,10 @@ func Sell(c *gin.Context) {
 	}
 
 	// grab the userid from the JWT
-	userID := c.GetString("UserId")
+	userId := c.GetString("userId")
 
 	// sell the item
-	err := database.SellItem(userID, request.SlotId)
+	err := database.SellItem(userId, request.SlotId)
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

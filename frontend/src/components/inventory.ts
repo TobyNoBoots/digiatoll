@@ -1,11 +1,9 @@
 import type { Inventory, InventorySlot } from "./data.model";
-import { sendJsonData } from "./toolkit";
-
+import { getJsonData } from "./toolkit";
 
 // get the users inventory
 export async function getInventory() {
-    let jsonBody = { "uuid": "586d2246-c300-4132-8890-6b389cdecf5a" }
-    let result: any = await sendJsonData('/api/user/getinventory', "POST", jsonBody);
+    let result: any = await getJsonData('/api/user/getinventory');
     let inventory: Inventory = result;
     let inventorySlots: InventorySlot[] = inventory.InventorySlots;
 

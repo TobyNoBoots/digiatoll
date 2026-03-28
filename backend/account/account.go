@@ -205,15 +205,9 @@ func SignIn(c *gin.Context) {
 }
 
 func GetInventory(c *gin.Context) {
-	var request GetInventoryRequest
-
-	// make sure the request is correct
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
-		return
-	}
-
-	inventory, err := database.FetchInventory(request.Uuid)
+	// get the userid from the headers
+	userId := c.GetString("userId")
+	inventory, err := database.FetchInventory(userId)
 
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
@@ -224,22 +218,9 @@ func GetInventory(c *gin.Context) {
 
 }
 
-func SetInventory(c *gin.Context) {
-	var request SetInventoryRequest
+// return the users information
+func WhoAmI(c *gin.Context) {
+	username := c.GetString("username")
 
-	// make sure the request is correct
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
-		return
-	}
-
-	err := database.AddItemToInventory(request.Uuid, request.ItemId)
-
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, "Item added to inventory")
-
+	c.JSON(http.StatusOK, username)
 }

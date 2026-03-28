@@ -20,9 +20,10 @@ func main() {
 		panic(err)
 	}
 
-	// serve static files using gin
+	// define the router with gin
 	router := gin.Default()
 
+	// set the cors headers
 	router.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{"http://localhost:5173"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE"},
@@ -34,16 +35,17 @@ func main() {
 	authorized := router.Group("/")
 	authorized.Use(JTWMiddleWare())
 	{
+		authorized.POST("/api/cast", gameplay.Cast)
 		authorized.POST("/api/user/sellitem", gameplay.Sell)
-		authorized.POST("/api/user/getinventory", account.GetInventory)
-		authorized.POST("/api/user/setinventory", account.SetInventory)
+		authorized.GET("/api/user/getinventory", account.GetInventory)
+		authorized.GET("/api/user/whoami", account.WhoAmI)
 	}
 
+	// set trusted proxies for dev
 	router.SetTrustedProxies([]string{"172.22.0.1", "172.17.0.1:8080/", "192.168.2.132"})
 
 	router.Static("/assets", "../frontend/public")
 
-	router.POST("/api/cast", gameplay.Cast)
 	router.POST("/api/user/signup", account.SignUp)
 	router.POST("/api/user/signin", account.SignIn)
 
@@ -121,6 +123,7 @@ func JTWMiddleWare() gin.HandlerFunc {
 
 		// store in context
 		c.Set("userId", claims.Subject)
+		c.Set("username", claims.Username)
 
 		// continue
 		c.Next()

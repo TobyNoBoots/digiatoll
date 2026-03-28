@@ -1,13 +1,23 @@
 import type { Area } from "./components/data.model";
 import { getJsonData } from "./components/toolkit";
 
+
+// set the user info
+export async function setGreeting() {
+    let result: any = await getJsonData("/api/user/whoami");
+    let username = result;
+    let greetingDiv = document.getElementById("s-greeting") as HTMLDivElement;
+
+    greetingDiv.innerHTML = `Welcome, ${username}!`;
+}
+
 export async function init() {
     // grab the JSON data for the areas
     let result: any = await getJsonData("/api/getAreas");
 
     let areaArray: Area[] = result;
 
-    const areaContainer: HTMLElement | null = document.getElementById("#s-area-container");
+    const areaContainer: HTMLElement | null = document.getElementById("s-area-container");
 
     areaArray.forEach(area => {
         // construct the anchor elements to take you to each area
@@ -15,7 +25,6 @@ export async function init() {
 
         aTag.href = `/page/catch/?area=${area.Id}`;
         aTag.title = area.Description;
-
 
         // construct the buttons that go inside the anchor elements
         const button: HTMLButtonElement = document.createElement('button');
@@ -25,7 +34,6 @@ export async function init() {
         aTag.appendChild(button);
 
         // if the areaContainer div exists, append our elements to it, if not, console log an error
-
         if (areaContainer) {
             areaContainer.appendChild(aTag);
         } else {
@@ -33,6 +41,10 @@ export async function init() {
         }
 
     });
+
+
+    setGreeting();
+
 }
 
 

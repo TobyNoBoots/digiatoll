@@ -8,7 +8,6 @@ export function init() {
 
     let verdict = "";
 
-
     // event listener for the submit button
     form.addEventListener('submit', async (e: Event) => {
         e.preventDefault();
