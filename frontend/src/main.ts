@@ -5,10 +5,13 @@ import { getJsonData } from "./components/toolkit";
 // set the user info
 export async function setGreeting() {
     let result: any = await getJsonData("/api/user/whoami");
-    let username = result;
-    let greetingDiv = document.getElementById("s-greeting") as HTMLDivElement;
 
-    greetingDiv.innerHTML = `Welcome, ${username}!`;
+    if (result.user != null) {
+        let username = result.user;
+        let greetingDiv = document.getElementById("s-greeting") as HTMLDivElement;
+
+        greetingDiv.innerHTML = `Welcome, ${username}!`;
+    }
 }
 
 export async function init() {
@@ -41,7 +44,6 @@ export async function init() {
         }
 
     });
-
 
     setGreeting();
 

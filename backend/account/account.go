@@ -222,5 +222,5 @@ func GetInventory(c *gin.Context) {
 func WhoAmI(c *gin.Context) {
 	username := c.GetString("username")
 
-	c.JSON(http.StatusOK, username)
+	c.JSON(http.StatusOK, gin.H{"user": username})
 }

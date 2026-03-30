@@ -303,7 +303,7 @@ func retrieveUserInventoryTable(transaction *sql.Tx, uuid string) (types.Invento
 func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]types.InventorySlot, error) {
 	//initalize the inventory
 	var inventorySlots []types.InventorySlot
-	selectSQL := `SELECT s.slot, i.id, i.name, i.type, i.description, i.sprite, i.sellprice, i.areaid  FROM data.inventoryslots s JOIN data.item i ON s.itemid = i.id WHERE inventoryid = $1 ORDER BY s.slot ASC`
+	selectSQL := `SELECT s.id, s.inventoryid, s.itemid, s.slot, i.id, i.name, i.type, i.description, i.sprite, i.sellprice, i.areaid  FROM data.inventoryslots s JOIN data.item i ON s.itemid = i.id WHERE inventoryid = $1 ORDER BY s.slot ASC`
 	// query the database
 	rows, err := transaction.Query(selectSQL, inventoryId)
 
@@ -319,7 +319,7 @@ func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]type
 		var item types.Item
 
 		// Scan each column into the struct fields
-		if err := rows.Scan(&inventorySlot.SlotNumber, &item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId); err != nil {
+		if err := rows.Scan(&inventorySlot.Id, &inventorySlot.InventoryId, &inventorySlot.ItemId, &inventorySlot.SlotNumber, &item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)
 		}
 		inventorySlot.Item = item
@@ -332,7 +332,7 @@ func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]type
 	return inventorySlots, nil
 }
 
-func SellItem(userId string, slotId int) error {
+func SellItem(uuid string, slotId int) error {
 	tx, err := db.Begin()
 	if err != nil {
 		return fmt.Errorf("could not start transaction: %w", err)
@@ -350,21 +350,21 @@ func SellItem(userId string, slotId int) error {
         WHERE s.id = $1 AND i.userid = $2
         FOR UPDATE
     `
-	err = tx.QueryRow(querySlot, slotId, userId).Scan(
+	err = tx.QueryRow(querySlot, slotId, uuid).Scan(
 		&slot.Id, &slot.InventoryId, &slot.ItemId, &slot.SlotNumber, &sellPrice,
 	)
 	if err != nil {
 		return fmt.Errorf("slot not found or not yours: %w", err)
 	}
 
-	// remove the item from the slot (or mark empty)
+	// remove the item from the slot
 	_, err = tx.Exec(`DELETE FROM data.inventoryslots WHERE id = $1`, slotId)
 	if err != nil {
 		return fmt.Errorf("failed to remove item: %w", err)
 	}
 
-	// add sellPrice to user's currency
-	_, err = tx.Exec(`UPDATE data.users SET currency = currency + $1 WHERE uuid = $2`, sellPrice, userId)
+	// add sell price to user's currency
+	_, err = tx.Exec(`UPDATE data.inventories SET currency = currency + $1 WHERE userid = $2`, sellPrice, uuid)
 	if err != nil {
 		return fmt.Errorf("failed to add currency: %w", err)
 	}

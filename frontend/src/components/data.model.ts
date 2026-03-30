@@ -23,6 +23,7 @@ export interface Inventory {
 }
 
 export interface InventorySlot {
+    Id: number
     SlotNumber: number
     Item: Item
 }
