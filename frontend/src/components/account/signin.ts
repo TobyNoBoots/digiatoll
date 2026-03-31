@@ -34,6 +34,7 @@ export function init() {
                 verdict = "Success!";
                 verdictDiv.style.color = "green";
                 form.reset();
+                window.location.href = '/';
             }
 
         } catch (error) {

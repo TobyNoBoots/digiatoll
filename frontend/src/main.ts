@@ -1,20 +1,11 @@
 import type { Area } from "./components/data.model";
 import { getJsonData } from "./components/toolkit";
-
-
-// set the user info
-export async function setGreeting() {
-    let result: any = await getJsonData("/api/user/whoami");
-
-    if (result.user != null) {
-        let username = result.user;
-        let greetingDiv = document.getElementById("s-greeting") as HTMLDivElement;
-
-        greetingDiv.innerHTML = `Welcome, ${username}!`;
-    }
-}
+import { createHeader } from "./components/header";
 
 export async function init() {
+    const header = createHeader();
+    document.body.prepend(header);
+
     // grab the JSON data for the areas
     let result: any = await getJsonData("/api/getAreas");
 
@@ -44,9 +35,6 @@ export async function init() {
         }
 
     });
-
-    setGreeting();
-
 }
 
 

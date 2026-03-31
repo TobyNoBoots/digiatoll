@@ -1,6 +1,7 @@
 import { sendJsonData } from "./toolkit";
 import type { Item } from "./data.model";
 import { getInventory } from "./inventory";
+import { createHeader } from "./header";
 
 let areaId: string | null = "";
 // setup the page
@@ -8,6 +9,8 @@ export function init() {
     const url = new URLSearchParams(window.location.search);
 
     areaId = url.get('area');
+    const header = createHeader();
+    document.body.prepend(header);
 
     // if the area id is null, throw an error
     if (!areaId) {
@@ -34,7 +37,6 @@ export async function cast() {
         oldText = castBtn.innerHTML;
         castBtn.innerHTML = `...`;
         castBtn.disabled = true;
-
 
         let jsonBody = { "areaId": parseInt(areaId) }
         let result: any = await sendJsonData('/api/cast/', "POST", jsonBody);

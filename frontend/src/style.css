@@ -1,10 +1,53 @@
+/* fonts */
+@font-face {
+  font-family: medodica;
+  src: url(/fonts/MedodicaRegular.otf);
+}
+
+/* fonts */
+@font-face {
+  font-family: yoster;
+  src: url(/fonts/yoster.ttf);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
 .g-body {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-content: center;
-  justify-self: center;
+  text-align: center;
+  font-family: medodica;
+  background: linear-gradient(to top, #0A2540, #2EC4B6);
+  background-repeat: no-repeat;
+  min-height: 100vh;
+}
 
+.g-header {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  gap: 2%;
+  justify-content: center;
+  align-items: center;
+  font-family: yoster;
+
+  a {
+    font-family: medodica;
+    align-items: center;
+  }
+
+  #s-greeting {
+    font-family: medodica;
+  }
+
+  #s-container {
+    text-align: center;
+  }
 }
 
 /* wildcard for anything that starts with "p"
@@ -14,6 +57,7 @@ this is useful for the 'p' in our GPS
   display: flex;
   flex-direction: column;
   text-align: center;
+  align-items: center;
 }
 
 #p-add-fishables {
@@ -37,15 +81,59 @@ this is useful for the 'p' in our GPS
 }
 
 #s-inventory-container {
+  background-color: rgba(255, 255, 255, 0.4);
   display: grid;
-  grid-template-columns: repeat(5, 32px);
-  grid-template-rows: repeat(5, 32px);
+  max-width: fit-content;
+  align-self: center;
+  grid-template-columns: repeat(5, 64px);
+  grid-template-rows: repeat(5, 64px);
   gap: 3px;
+  padding: 1%;
+  border: 2px solid black;
+  border-radius: 5%;
 
   img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    border: 1px solid black;
+    box-sizing: border-box;
+    padding: 20%;
   }
+
+  a#type-empty {
+    background-color: none;
+    border: 1px solid black;
+    border-radius: 5%;
+  }
+
+  a#type-0 {
+    background-color: rgba(211, 211, 211, 0.7);
+    border: 1px solid black;
+    border-radius: 5%;
+
+    &:hover {
+      background-color: rgba(211, 211, 211, 1);
+    }
+  }
+
+  a#type-1 {
+    background-color: rgba(135, 206, 250, 0.7);
+    border: 1px solid black;
+    border-radius: 5%;
+
+    &:hover {
+      background-color: rgba(135, 206, 250, 1);
+    }
+  }
+
+  a#type-2 {
+    background-color: rgba(255, 215, 0, 0.7);
+    border: 1px solid black;
+    border-radius: 5%;
+
+    &:hover {
+      background-color: rgba(255, 215, 0, 1);
+    }
+  }
+
 }
