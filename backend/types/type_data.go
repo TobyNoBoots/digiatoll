@@ -12,6 +12,17 @@ type Item struct {
 	AreaId      int
 }
 
+type Equipment struct {
+	Id            int
+	Name          string
+	EquipmentType int
+	Description   string
+	Sprite        string
+	Durability    *int // can be null
+	BuyPrice      int
+	Stat          int
+}
+
 type Area struct {
 	Id          string
 	Name        string

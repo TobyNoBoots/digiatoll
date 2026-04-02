@@ -104,3 +104,16 @@ func Sell(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Success!"})
 
 }
+
+// get the shop stock
+func GetShopStock(c *gin.Context) {
+
+	// grab the equipment array
+	shopStock, err := database.GetEquipment()
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"stock": shopStock})
+}

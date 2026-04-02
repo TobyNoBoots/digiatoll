@@ -249,7 +249,7 @@ func FetchUserLogin(username string) (string, string, string, error) {
 }
 
 // -----------------------------------------------------------
-// ------------------------------- Inventory
+// ------------------------------- Item Inventory
 // -----------------------------------------------------------
 
 func FetchInventory(uuid string) (types.Inventory, error) {
@@ -425,4 +425,35 @@ func AddItemToInventory(uuid string, itemId string) error {
 
 	return nil
 
+}
+
+// -----------------------------------------------------------
+// ------------------------------- Equipment
+// -----------------------------------------------------------
+
+// this function will return all the rows in the equipment table
+func GetEquipment() ([]types.Equipment, error) {
+	//initalize the equipments array
+	var equipments []types.Equipment
+	// query the database
+	rows, err := db.Query(
+		`SELECT id, name, type, description, sprite, buyprice, durability 
+		FROM data.equipment`)
+
+	if err != nil {
+		return nil, fmt.Errorf("error: %w", err)
+	}
+
+	defer rows.Close() // Ensure connection closes after function ends
+
+	// push each row to the equipments array
+	for rows.Next() {
+		var equipment types.Equipment
+		// Scan each column into the struct fields
+		if err := rows.Scan(&equipment.Id, &equipment.Name, &equipment.EquipmentType, &equipment.Description, &equipment.Sprite, &equipment.BuyPrice, &equipment.Durability); err != nil {
+			return nil, fmt.Errorf("row scan: %w", err)
+		}
+		equipments = append(equipments, equipment)
+	}
+	return equipments, err
 }

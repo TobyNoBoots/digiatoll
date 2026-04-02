@@ -39,6 +39,7 @@ func main() {
 		authorized.POST("/api/user/sellitem", gameplay.Sell)
 		authorized.GET("/api/user/getinventory", account.GetInventory)
 		authorized.GET("/api/user/whoami", account.WhoAmI)
+
 	}
 
 	// set trusted proxies for dev
@@ -59,6 +60,8 @@ func main() {
 		}
 		c.JSON(http.StatusOK, areas)
 	})
+
+	router.GET("/api/shop/stock", gameplay.GetShopStock)
 
 	router.POST("/api/getItem", func(c *gin.Context) {
 		type ItemRequest struct {
