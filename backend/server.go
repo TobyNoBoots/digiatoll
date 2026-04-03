@@ -39,6 +39,7 @@ func main() {
 		authorized.POST("/api/user/sellitem", gameplay.Sell)
 		authorized.GET("/api/user/getinventory", account.GetInventory)
 		authorized.GET("/api/user/whoami", account.WhoAmI)
+		authorized.GET("/api/user/signout", account.SignOut)
 
 	}
 

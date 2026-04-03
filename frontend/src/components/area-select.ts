@@ -1,6 +1,6 @@
-import type { Area } from "./components/data.model";
-import { getJsonData } from "./components/toolkit";
-import { createHeader } from "./components/header";
+import type { Area } from "./data.model";
+import { getJsonData } from "./toolkit";
+import { createHeader } from "./header";
 
 export async function init() {
     const header = createHeader();
@@ -14,7 +14,8 @@ export async function init() {
     const areaContainer: HTMLElement | null = document.getElementById("s-area-container");
 
     areaArray.forEach(area => {
-        // construct the anchor elements to take you to each area
+        // construct the anchor elements to take you
+        //  to each area
         const aTag: HTMLAnchorElement = document.createElement('a');
 
         aTag.href = `/page/catch/?area=${area.Id}`;

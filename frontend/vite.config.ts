@@ -21,10 +21,12 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        test: resolve(__dirname, '/page/add-fish/index.html'),
+        area_select: resolve(__dirname, '/page/area-select/index.html'),
         catch: resolve(__dirname, '/page/catch/index.html'),
         signin: resolve(__dirname, '/page/account/signin/index.html'),
         signup: resolve(__dirname, '/page/account/signup/index.html'),
+        signout: resolve(__dirname, '/page/account/signout/index.html'),
+        shop: resolve(__dirname, '/page/shop/index.html'),
       }
     }
   }

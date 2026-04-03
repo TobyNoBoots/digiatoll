@@ -10,6 +10,15 @@ export interface Item {
     AreaId: number
 }
 
+export interface Equipment {
+    Id: number
+    Name: string
+    EquipmentType: number
+    Description: string
+    Sprite: string
+    BuyPrice: number
+}
+
 export interface Area {
     Id: number
     Name: string

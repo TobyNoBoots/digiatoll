@@ -7,8 +7,7 @@ export async function loginCheck(): Promise<string | null> {
 
     // if user is logged in
     if (result.user != null) {
-        let username: Promise<string> = result.user;
-        return username
+        return result.user
     } else {
         return null
     }
@@ -17,6 +16,10 @@ export async function loginCheck(): Promise<string | null> {
 // set the user info
 export async function setGreeting() {
     let username = await loginCheck();
+
+    if (username == null) {
+        window.location.replace('/');
+    }
 
     let navigationDiv = document.getElementById("s-header-navigation") as HTMLDivElement;
 

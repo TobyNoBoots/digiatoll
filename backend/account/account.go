@@ -204,6 +204,23 @@ func SignIn(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "signed in"})
 }
 
+func SignOut(c *gin.Context) {
+
+	// clear out the user cookie
+	// setting its TTL to -1 deletes it
+	c.SetCookie(
+		"user",
+		"",
+		-1,
+		"/",
+		"",
+		false,
+		true,
+	)
+
+	c.JSON(http.StatusOK, gin.H{"message": "signed out!"})
+}
+
 func GetInventory(c *gin.Context) {
 	// get the userid from the headers
 	userId := c.GetString("userId")

@@ -60,8 +60,18 @@ this is useful for the 'p' in our GPS
   align-items: center;
 }
 
-#p-add-fishables {
-  /* background-color: red; */
+#p-shop {
+
+  [id^="shop-item-"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    img {
+      max-width: 32px;
+      max-height: 32px;
+    }
+  }
 }
 
 #s-fishable-form {
