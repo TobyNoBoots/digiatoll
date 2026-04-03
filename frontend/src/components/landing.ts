@@ -4,7 +4,7 @@ export async function init() {
     let loggedIn = await loginCheck();
 
     if (loggedIn != null) {
-        window.location.replace("/page/area-select/");
+        window.location.replace("/page/areaSelect/");
     }
 
 }

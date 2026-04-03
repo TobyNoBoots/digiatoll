@@ -24,33 +24,33 @@ type Equipment struct {
 }
 
 type Area struct {
-	Id          string
+	Id          int
 	Name        string
 	Description string
 	Sprite      string
 }
 
 type User struct {
-	Id           string
+	Uuid         string
 	Username     string
 	PasswordHash string
 }
 
 type UserProfile struct {
-	Id       string
+	Uuid     string
 	UserId   string
 	Nickname string
 	Bio      string
 }
 
 type Inventory struct {
-	Id             string
+	Uuid           string
 	UserId         string
-	Currency       float32
-	InventorySlots []InventorySlot
+	Clams          int
+	InventoryItems []InventoryItem
 }
 
-type InventorySlot struct {
+type InventoryItem struct {
 	Id          int
 	InventoryId string
 	ItemId      int

@@ -27,11 +27,11 @@ export interface Area {
 }
 
 export interface Inventory {
-    Currency: number
-    InventorySlots: InventorySlot[]
+    Clams: number
+    InventoryItems: InventoryItem[]
 }
 
-export interface InventorySlot {
+export interface InventoryItem {
     Id: number
     SlotNumber: number
     Item: Item

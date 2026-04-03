@@ -1,12 +1,12 @@
 // TODO refactor the item elements to be buttons so they can be disabled during the sell request, to avoid spam clicking
-import type { Inventory, InventorySlot } from "./data.model";
+import type { Inventory, InventoryItem } from "./data.model";
 import { getJsonData, sendJsonData } from "./toolkit";
 
 // get the users inventory
 export async function getInventory() {
     let result: any = await getJsonData('/api/user/getinventory');
     let inventoryData: Inventory = result;
-    let inventorySlots: InventorySlot[] = inventoryData.InventorySlots;
+    let InventoryItems: InventoryItem[] = inventoryData.InventoryItems;
 
     // constructan empty placeholder inventory
     const inventory = new Array(25).fill(null);
@@ -21,10 +21,10 @@ export async function getInventory() {
     inventoryContainer.innerHTML = "";
     currencyContainer.innerHTML = "";
 
-    currencyContainer.innerHTML = `Clams: ${inventoryData.Currency.toString()}`;
+    currencyContainer.innerHTML = `Clams: ${inventoryData.Clams.toString()}`;
 
-    if (inventorySlots != null) {
-        for (const slot of inventorySlots) {
+    if (InventoryItems != null) {
+        for (const slot of InventoryItems) {
             // grab the first empty a item slot and delete it
             let emptyItem = inventory.indexOf(null);
             inventory.splice(emptyItem, 1);

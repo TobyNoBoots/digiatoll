@@ -29,14 +29,14 @@ export async function setGreeting() {
         navigationDiv.innerHTML = `
         <a href="/page/shop/">Shop</a>
         <a href="/page/account/profile/">View Profile</a>
-        <a href="/page/account/signout/">Logout</a>
+        <a href="/page/account/signOut/">Logout</a>
         `
 
         greetingDiv.innerHTML = `Welcome, ${username}!`;
     } else {
         navigationDiv.innerHTML = `
-        <a href="/page/account/signin/">Sign in</a>
-        <a href="/page/account/signup/">Sign up</a>
+        <a href="/page/account/signIn/">Sign in</a>
+        <a href="/page/account/signUp/">Sign up</a>
         `
     }
 }

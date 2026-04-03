@@ -47,7 +47,7 @@ export async function setCurrency() {
     let inventory: Inventory = response;
 
     if (inventory != null) {
-        walletElement.innerHTML = `Clams: ${inventory.Currency}`;
+        walletElement.innerHTML = `Clams: ${inventory.Clams}`;
     }
 }
 

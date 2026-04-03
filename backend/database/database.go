@@ -64,7 +64,7 @@ func GetItems(areaId int, itemType int) ([]types.Item, error) {
 	//initalize the items array
 	var items []types.Item
 	// query the database
-	rows, err := db.Query("SELECT * FROM data.item WHERE areaId = $1 AND type = $2", areaId, itemType)
+	rows, err := db.Query("SELECT * FROM data.items WHERE area_id = $1 AND type = $2", areaId, itemType)
 
 	if err != nil {
 		return nil, fmt.Errorf("error: %w", err)
@@ -89,7 +89,7 @@ func GetItembyId(itemId int) (types.Item, error) {
 	//initalize the items array
 	var item types.Item
 	// query the database
-	err := db.QueryRow("SELECT * FROM data.item WHERE id = $1", itemId).Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId)
+	err := db.QueryRow("SELECT * FROM data.items WHERE id = $1", itemId).Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId)
 
 	if err != nil {
 		return types.Item{}, fmt.Errorf("row scan: %w", err)
@@ -103,7 +103,7 @@ func GetAreas() ([]types.Area, error) {
 	//initalize the area array
 	var areas []types.Area
 	// query the database
-	rows, err := db.Query("SELECT * FROM data.area")
+	rows, err := db.Query("SELECT * FROM data.areas")
 
 	if err != nil {
 		fmt.Println(err)
@@ -169,7 +169,7 @@ func CreateUser(username string, hashpass64 string, salt64 string) (string, erro
 // insert the user into the database
 func insertUser(transaction *sql.Tx, username string, hashPass64 string, salt64 string) (string, error) {
 	// create the insert sql
-	insertSQL := `INSERT INTO data.users (username, passwordhash, passwordsalt) VALUES ($1, $2, $3) RETURNING id`
+	insertSQL := `INSERT INTO data.users (username, password_hash, password_salt) VALUES ($1, $2, $3) RETURNING uuid`
 
 	var uuid string
 
@@ -189,7 +189,7 @@ func insertUser(transaction *sql.Tx, username string, hashPass64 string, salt64 
 }
 
 func insertProfile(transaction *sql.Tx, uuid string, username string) error {
-	insertSQL := `INSERT INTO data.userprofiles (userid, nickname, bio) VALUES ($1, $2, $3)`
+	insertSQL := `INSERT INTO data.user_profiles (user_uuid, nickname, bio) VALUES ($1, $2, $3)`
 
 	_, err := transaction.Exec(insertSQL, uuid, username, "")
 
@@ -203,7 +203,7 @@ func insertProfile(transaction *sql.Tx, uuid string, username string) error {
 }
 
 func insertInventory(transaction *sql.Tx, uuid string) error {
-	insertSQL := `INSERT INTO data.inventories (userid) VALUES ($1)`
+	insertSQL := `INSERT INTO data.inventories (user_uuid) VALUES ($1)`
 
 	_, err := transaction.Exec(insertSQL, uuid)
 
@@ -228,7 +228,7 @@ func FetchUserLogin(username string) (string, string, string, error) {
 	var userId string
 
 	// query the database and return the hash and salt if the user exits
-	rows, err := db.Query("SELECT passwordhash, passwordsalt, id FROM data.users WHERE username = $1", username)
+	rows, err := db.Query("SELECT password_hash, password_salt, uuid FROM data.users WHERE username = $1", username)
 
 	if err != nil {
 		return "null", "null", "null", fmt.Errorf("error!")
@@ -271,12 +271,12 @@ func FetchInventory(uuid string) (types.Inventory, error) {
 		return types.Inventory{}, err
 	}
 
-	inventorySlots, err := retrieveUserInventorySlots(transaction, inventory.Id)
+	inventoryItems, err := retrieveUserInventoryItems(transaction, inventory.Uuid)
 	if err != nil {
 		// this will trigger our rollback from earlier if it fails
 		return types.Inventory{}, err
 	}
-	inventory.InventorySlots = inventorySlots
+	inventory.InventoryItems = inventoryItems
 
 	if err := transaction.Commit(); err != nil {
 		return types.Inventory{}, fmt.Errorf("committing transaction: %w", err)
@@ -289,9 +289,9 @@ func retrieveUserInventoryTable(transaction *sql.Tx, uuid string) (types.Invento
 	//initalize the inventory
 	var inventory types.Inventory
 
-	selectSQL := `SELECT id, userid, currency FROM data.inventories WHERE userid = $1`
+	selectSQL := `SELECT uuid, user_uuid, clams FROM data.inventories WHERE user_uuid = $1`
 	// query the database
-	err := transaction.QueryRow(selectSQL, uuid).Scan(&inventory.Id, &inventory.UserId, &inventory.Currency)
+	err := transaction.QueryRow(selectSQL, uuid).Scan(&inventory.Uuid, &inventory.UserId, &inventory.Clams)
 
 	if err != nil {
 		return inventory, fmt.Errorf("error: %w", err)
@@ -300,10 +300,10 @@ func retrieveUserInventoryTable(transaction *sql.Tx, uuid string) (types.Invento
 	return inventory, nil
 }
 
-func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]types.InventorySlot, error) {
+func retrieveUserInventoryItems(transaction *sql.Tx, inventoryId string) ([]types.InventoryItem, error) {
 	//initalize the inventory
-	var inventorySlots []types.InventorySlot
-	selectSQL := `SELECT s.id, s.inventoryid, s.itemid, s.slot, i.id, i.name, i.type, i.description, i.sprite, i.sellprice, i.areaid  FROM data.inventoryslots s JOIN data.item i ON s.itemid = i.id WHERE inventoryid = $1 ORDER BY s.slot ASC`
+	var inventoryItems []types.InventoryItem
+	selectSQL := `SELECT s.id, s.inventory_uuid, s.itemid, s.slot, i.id, i.name, i.type, i.description, i.sprite, i.sell_price, i.area_id  FROM data.item_inventory s JOIN data.items i ON s.itemid = i.id WHERE inventory_uuid = $1 ORDER BY s.slot ASC`
 	// query the database
 	rows, err := transaction.Query(selectSQL, inventoryId)
 
@@ -313,23 +313,23 @@ func retrieveUserInventorySlots(transaction *sql.Tx, inventoryId string) ([]type
 
 	defer rows.Close() // Ensure connection closes after function ends
 
-	// push each row to the inventoryslot array
+	// push each row to the inventoryitem array
 	for rows.Next() {
-		var inventorySlot types.InventorySlot
+		var inventoryItem types.InventoryItem
 		var item types.Item
 
 		// Scan each column into the struct fields
-		if err := rows.Scan(&inventorySlot.Id, &inventorySlot.InventoryId, &inventorySlot.ItemId, &inventorySlot.SlotNumber, &item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId); err != nil {
+		if err := rows.Scan(&inventoryItem.Id, &inventoryItem.InventoryId, &inventoryItem.ItemId, &inventoryItem.SlotNumber, &item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)
 		}
-		inventorySlot.Item = item
-		inventorySlots = append(inventorySlots, inventorySlot)
+		inventoryItem.Item = item
+		inventoryItems = append(inventoryItems, inventoryItem)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("reading rows: %w", err)
 	}
-	return inventorySlots, nil
+	return inventoryItems, nil
 }
 
 func SellItem(uuid string, slotId int) error {
@@ -340,14 +340,14 @@ func SellItem(uuid string, slotId int) error {
 	defer tx.Rollback() // safe rollback if commit not reached
 
 	// fetch slot with ownership check
-	var slot types.InventorySlot
+	var slot types.InventoryItem
 	var sellPrice int
 	querySlot := `
-        SELECT s.id, s.inventoryid, s.itemid, s.slot, it.sellprice
-        FROM data.inventoryslots s
-        JOIN data.inventories i ON s.inventoryid = i.id
-        JOIN data.item it ON s.itemid = it.id
-        WHERE s.id = $1 AND i.userid = $2
+        SELECT s.id, s.inventory_uuid, s.itemid, s.slot, it.sell_price
+        FROM data.item_inventory s
+        JOIN data.inventories i ON s.inventory_uuid = i.uuid
+        JOIN data.items it ON s.itemid = it.id
+        WHERE s.id = $1 AND i.user_uuid = $2
         FOR UPDATE
     `
 	err = tx.QueryRow(querySlot, slotId, uuid).Scan(
@@ -358,15 +358,15 @@ func SellItem(uuid string, slotId int) error {
 	}
 
 	// remove the item from the slot
-	_, err = tx.Exec(`DELETE FROM data.inventoryslots WHERE id = $1`, slotId)
+	_, err = tx.Exec(`DELETE FROM data.item_inventory WHERE id = $1`, slotId)
 	if err != nil {
 		return fmt.Errorf("failed to remove item: %w", err)
 	}
 
-	// add sell price to user's currency
-	_, err = tx.Exec(`UPDATE data.inventories SET currency = currency + $1 WHERE userid = $2`, sellPrice, uuid)
+	// add sell price to user's clams
+	_, err = tx.Exec(`UPDATE data.inventories SET clams = clams + $1 WHERE user_uuid = $2`, sellPrice, uuid)
 	if err != nil {
-		return fmt.Errorf("failed to add currency: %w", err)
+		return fmt.Errorf("failed to add clams: %w", err)
 	}
 
 	// commit transaction
@@ -391,12 +391,12 @@ func AddItemToInventory(uuid string, itemId string) error {
 		return fmt.Errorf("retrieving inventory: %w", err)
 	}
 
-	inventoryId := inventory.Id
+	inventoryId := inventory.Uuid
 
 	var maxSlot sql.NullInt64
 	const maxSlotSQL = `
-		SELECT MAX(slot) FROM data.inventoryslots
-		WHERE inventoryid = $1;
+		SELECT MAX(slot) FROM data.item_inventory
+		WHERE inventory_uuid = $1;
 	`
 	err = transaction.QueryRow(maxSlotSQL, inventoryId).Scan(&maxSlot)
 	if err != nil {
@@ -410,7 +410,7 @@ func AddItemToInventory(uuid string, itemId string) error {
 	}
 
 	const insertSQL = `
-		INSERT INTO data.inventoryslots (inventoryid, slot, itemid)
+		INSERT INTO data.item_inventory (inventory_uuid, slot, itemid)
 		VALUES ($1, $2, $3);
 	`
 	_, err = transaction.Exec(insertSQL, inventoryId, nextSlot, itemId)
@@ -437,7 +437,7 @@ func GetEquipment() ([]types.Equipment, error) {
 	var equipments []types.Equipment
 	// query the database
 	rows, err := db.Query(
-		`SELECT id, name, type, description, sprite, buyprice, durability 
+		`SELECT id, name, type, description, sprite, buy_price, durability 
 		FROM data.equipment`)
 
 	if err != nil {
