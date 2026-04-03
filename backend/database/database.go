@@ -457,3 +457,67 @@ func GetEquipment() ([]types.Equipment, error) {
 	}
 	return equipments, err
 }
+
+// add equipment to users inventory
+func BuyEquipment(userUuid string, equipmentId int) error {
+	// start the transaction
+	tx, err := db.Begin()
+
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+	defer tx.Rollback() // safe rollback if commit not reached
+
+	var currentClams int
+	var inventoryUuid string
+	var equipmentItem types.Equipment
+
+	// select the clam amount from the users row on the inventory table
+	clamQuery := ` 
+		SELECT clams, uuid
+		FROM data.inventories
+		WHERE user_uuid = $1
+		FOR UPDATE;
+	`
+	err = tx.QueryRow(clamQuery, userUuid).Scan(&currentClams, &inventoryUuid)
+
+	if err != nil {
+		return fmt.Errorf("failed to get users clams: %w", err)
+	}
+
+	// get the equipment item in question
+	equipmentQuery := `
+		SELECT id, name, description, sprite, type, durability, buy_price, stat
+		FROM data.equipment
+		WHERE id = $1
+	`
+	err = tx.QueryRow(equipmentQuery, equipmentId).Scan(&equipmentItem.Id, &equipmentItem.Name, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.EquipmentType, &equipmentItem.Durability, &equipmentItem.BuyPrice, &equipmentItem.Stat)
+
+	if err != nil {
+		return fmt.Errorf("failed to get item: %w", err)
+	}
+
+	if currentClams < equipmentItem.BuyPrice {
+		return fmt.Errorf("Not enough clams: %w", err)
+	}
+
+	// subtract the items price from user's clams
+	_, err = tx.Exec(`UPDATE data.inventories SET clams = clams - $1 WHERE user_uuid = $2`, equipmentItem.BuyPrice, userUuid)
+	if err != nil {
+		return fmt.Errorf("failed to subtract clams: %w", err)
+	}
+
+	// finally, insert the purchased equipment item into the users equipment inventory
+	_, err = tx.Exec(`INSERT INTO data.equipment_inventory (inventory_uuid, equipment_id) VALUES ($1, $2)`, inventoryUuid, equipmentItem.Id)
+	if err != nil {
+		return fmt.Errorf("failed to add item to users equipment inventory: %w", err)
+	}
+
+	// commit the transaction
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return nil
+
+}

@@ -1,6 +1,6 @@
 import type { Equipment, Inventory } from "./data.model";
 import { createHeader } from "./header";
-import { getJsonData } from "./toolkit";
+import { getJsonData, sendJsonData } from "./toolkit";
 
 // grab the shop container from the dom
 const shopContainer = document.getElementById('s-shop-container') as HTMLDivElement;
@@ -38,7 +38,23 @@ export function constructEquipment(equipment: Equipment) {
     shopItemImg.id = equipment.Id.toString();
     shopItemImg.src = `/images/${equipment.Sprite}.png`;
 
+    // anchor (buy button)
+    shopItemAnchor.id = equipment.Id.toString();
+    shopItemAnchor.addEventListener("click", (e: any) => buy(e));
+
     shopContainer.appendChild(shopItemDiv);
+}
+
+// buy item
+export async function buy(e: any) {
+    let itemId: number = parseInt(e.target.id);
+    let json = { 'equipmentId': itemId };
+
+    // send the item to be bought to the api
+    let result: any = await sendJsonData('/api/user/buyequipment', 'POST', json);
+
+    setCurrency();
+
 }
 
 export async function setCurrency() {

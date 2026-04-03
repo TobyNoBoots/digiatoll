@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,6 +20,10 @@ type SellRequest struct {
 	SlotId int `json:"slotId" binding:"required"`
 }
 
+type BuyRequest struct {
+	EquipmentId int `json:"equipmentId" binding:"required"`
+}
+
 // TODO set this up so the RNG can be manipulated based on the user's equipment
 func weightedChance() int {
 	// generate a number
@@ -27,7 +32,7 @@ func weightedChance() int {
 	// create a switch case for our percentages
 	switch {
 	case n < 50:
-		return 99
+		return -1
 	case n < 75:
 		return 0 //trash was caught
 	case n < 95:
@@ -49,10 +54,13 @@ func Cast(c *gin.Context) {
 
 	itemType := weightedChance()
 
-	// if we get 99 (ie: no item caught) return nothing
-	if itemType == 99 {
+	// if we get -1 (ie: no item caught) return nothing
+	if itemType == -1 {
 		var nothing types.Item
-		nothing.ItemType = 99
+		nothing.ItemType = -1
+
+		// add a slight delay to make catching nothing less jarring
+		time.Sleep(350 * time.Millisecond)
 		c.JSON(http.StatusOK, nothing)
 		return
 	}
@@ -95,6 +103,31 @@ func Sell(c *gin.Context) {
 
 	// sell the item
 	err := database.SellItem(userId, request.SlotId)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Success!"})
+
+}
+
+// buy equipment
+func Buy(c *gin.Context) {
+	var request BuyRequest
+
+	// check if the request contains the equipmentId. if it doesn't, return an error
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid equipmentId"})
+		return
+	}
+
+	// grab the userid from the JWT
+	userUuid := c.GetString("userId")
+
+	// buy the item
+	err := database.BuyEquipment(userUuid, request.EquipmentId)
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

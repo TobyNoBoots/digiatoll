@@ -37,10 +37,10 @@ func main() {
 	{
 		authorized.POST("/api/cast", gameplay.Cast)
 		authorized.POST("/api/user/sellitem", gameplay.Sell)
+		authorized.POST("/api/user/buyequipment", gameplay.Buy)
 		authorized.GET("/api/user/getinventory", account.GetInventory)
 		authorized.GET("/api/user/whoami", account.WhoAmI)
 		authorized.GET("/api/user/signout", account.SignOut)
-
 	}
 
 	// set trusted proxies for dev

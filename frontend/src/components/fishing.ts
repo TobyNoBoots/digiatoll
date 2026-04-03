@@ -48,7 +48,7 @@ export async function cast() {
             let item: Item = result;
 
             // if we catch nothing...
-            if (item.ItemType == 99) {
+            if (item.ItemType == -1) {
                 catchDiv.innerHTML = `You didn't catch anything`;
             } else {
                 catchDiv.innerHTML = `You caught a ${item.Name}!`;
