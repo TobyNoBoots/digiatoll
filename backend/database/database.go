@@ -521,3 +521,47 @@ func BuyEquipment(userUuid string, equipmentId int) error {
 	return nil
 
 }
+
+func GetEquipmentInventory(uuid string) ([]types.Equipment, error) {
+	// inventory uuid
+	var inventory_uuid string
+	var equipmentInventory types.EquipmentInventory
+	//initalize the inventory
+	var equipmentItems []types.Equipment
+
+	// grab the users inventoryuuid
+	uuidQuery := `
+		SELECT uuid
+		FROM data.inventories
+		WHERE user_uuid = $1
+	`
+	err := db.QueryRow(uuidQuery, uuid).Scan(&inventory_uuid)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user's inventory uuid: %w", err)
+	}
+
+	// grab all equipment belonging to the user
+	equipmentQuery := `SELECT i.uuid, i.inventory_uuid, e.id, e.name, e.type, e.description, e.sprite, e.durability, e.stat FROM data.equipment_inventory i JOIN data.equipment e ON i.equipment_id = e.id WHERE inventory_uuid = $1 ORDER BY e.type ASC`
+
+	rows, err := db.Query(equipmentQuery, inventory_uuid)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get equipment inventory: %w", err)
+	}
+
+	for rows.Next() {
+		var equipmentItem types.Equipment
+
+		err = rows.Scan(&equipmentInventory.Uuid, &equipmentInventory.InventoryUuid, &equipmentItem.Id, &equipmentItem.Name, &equipmentItem.EquipmentType, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.Durability, &equipmentItem.Stat)
+
+		if err != nil {
+			return nil, fmt.Errorf("equipment row scan error: %w", err)
+		}
+
+		equipmentItems = append(equipmentItems, equipmentItem)
+	}
+
+	return equipmentItems, nil
+
+}

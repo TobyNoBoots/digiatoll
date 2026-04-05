@@ -29,22 +29,22 @@ export async function getInventory() {
             let emptyItem = inventory.indexOf(null);
             inventory.splice(emptyItem, 1);
             // construct the item elements
-            const itemAnchor: HTMLAnchorElement = document.createElement('a');
+            const itemButton: HTMLButtonElement = document.createElement('button');
             const itemImage: HTMLImageElement = document.createElement('img');
 
-            itemAnchor.id = `type-${slot.Item.ItemType}`;
+            itemButton.id = `type-${slot.Item.ItemType}`;
 
             itemImage.id = slot.Id.toString();
             itemImage.src = `/images/${slot.Item.Sprite}`;
 
             // append the image to the anchor element
-            itemAnchor.append(itemImage);
+            itemButton.append(itemImage);
 
             // add the event listener to sell the item when it's clicked
-            itemAnchor.addEventListener("click", (e: any) => sell(e));
+            itemButton.addEventListener("click", (e: any) => sell(e));
 
             if (inventoryContainer) {
-                inventory.push(itemAnchor);
+                inventory.push(itemButton);
             } else {
                 console.error(`Error! >> Couldn't find an element with the ID '#s-inventory-container'`)
             }
@@ -56,15 +56,15 @@ export async function getInventory() {
     inventory.reverse();
 
     for (const item of inventory) {
-        const emptyItemAnchor: HTMLAnchorElement = document.createElement('a');
-        emptyItemAnchor.id = `type-empty`;
+        const emptyItemButton: HTMLButtonElement = document.createElement('button');
+        emptyItemButton.id = `type-empty`;
         const emptyItemImage: HTMLImageElement = document.createElement('img');
-        emptyItemAnchor.append(emptyItemImage);
+        emptyItemButton.append(emptyItemImage);
 
         if (item != null) {
             inventoryContainer.appendChild(item);
         } else {
-            inventoryContainer.appendChild(emptyItemAnchor);
+            inventoryContainer.appendChild(emptyItemButton);
         }
 
     };
@@ -72,12 +72,18 @@ export async function getInventory() {
 
 // sell the selected item
 export async function sell(e: any) {
+    const button = e.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+
     // grab the slots id from the item
     let slotId = parseInt(e.target.id);
-    let json = { 'slotId': slotId }
+    let json = { 'slotId': slotId };
 
     // send the item to be sold to the api
+
     let result: any = await sendJsonData('/api/user/sellitem', 'POST', json);
 
-    getInventory();
+    await getInventory();
+
+    button.disabled = false;
 }

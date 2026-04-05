@@ -60,6 +60,11 @@ this is useful for the 'p' in our GPS
   align-items: center;
 }
 
+
+#verdict {
+  justify-self: center;
+}
+
 #p-shop {
 
   [id^="shop-item-"] {
@@ -70,6 +75,10 @@ this is useful for the 'p' in our GPS
     img {
       max-width: 32px;
       max-height: 32px;
+    }
+
+    button {
+      margin: 10%;
     }
   }
 }
@@ -110,39 +119,54 @@ this is useful for the 'p' in our GPS
     padding: 20%;
   }
 
-  a#type-empty {
-    background-color: none;
+  button#type-empty {
+    background-color: rgba(211, 211, 211, 0);
     border: 1px solid black;
     border-radius: 5%;
   }
 
-  a#type-0 {
+  button#type-0 {
     background-color: rgba(211, 211, 211, 0.7);
     border: 1px solid black;
     border-radius: 5%;
 
     &:hover {
       background-color: rgba(211, 211, 211, 1);
+      border: none;
+    }
+
+    &:disabled {
+      opacity: 0.5;
     }
   }
 
-  a#type-1 {
+  button#type-1 {
     background-color: rgba(135, 206, 250, 0.7);
     border: 1px solid black;
     border-radius: 5%;
 
     &:hover {
       background-color: rgba(135, 206, 250, 1);
+      border: none;
+    }
+
+    &:disabled {
+      opacity: 0.5;
     }
   }
 
-  a#type-2 {
+  button#type-2 {
     background-color: rgba(255, 215, 0, 0.7);
     border: 1px solid black;
     border-radius: 5%;
 
     &:hover {
       background-color: rgba(255, 215, 0, 1);
+      border: none;
+    }
+
+    &:disabled {
+      opacity: 0.5;
     }
   }
 

@@ -50,6 +50,12 @@ type Inventory struct {
 	InventoryItems []InventoryItem
 }
 
+type EquipmentInventory struct {
+	Uuid          string
+	InventoryUuid string
+	Equipment     []Equipment
+}
+
 type InventoryItem struct {
 	Id          int
 	InventoryId string

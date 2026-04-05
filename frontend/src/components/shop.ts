@@ -24,7 +24,7 @@ export function constructEquipment(equipment: Equipment) {
 
     const shopItemImg = shopItemTemplateClone.querySelector('img') as HTMLImageElement;
 
-    const shopItemAnchor = shopItemTemplateClone.querySelector('a') as HTMLAnchorElement; // unused
+    const shopItemButton = shopItemTemplateClone.querySelector('button') as HTMLButtonElement;
 
     // edit each element
     // main div
@@ -39,14 +39,15 @@ export function constructEquipment(equipment: Equipment) {
     shopItemImg.src = `/images/${equipment.Sprite}.png`;
 
     // anchor (buy button)
-    shopItemAnchor.id = equipment.Id.toString();
-    shopItemAnchor.addEventListener("click", (e: any) => buy(e));
+    shopItemButton.id = equipment.Id.toString();
+    shopItemButton.addEventListener("click", (e: any) => buy(e));
 
     shopContainer.appendChild(shopItemDiv);
 }
 
 // buy item
 export async function buy(e: any) {
+    e.preventDefault();
     let itemId: number = parseInt(e.target.id);
     let json = { 'equipmentId': itemId };
 
@@ -84,12 +85,20 @@ export async function setStock() {
     }
 }
 
+// set the users equipment
+export async function setEquipment() {
+    const response: any = await getJsonData('/api/user/getequipmentinventory');
+
+    console.log(response);
+}
+
 // initial function
 export function init() {
     const header = createHeader();
     document.body.prepend(header);
     setCurrency();
     setStock();
+    setEquipment();
 }
 
 init();
