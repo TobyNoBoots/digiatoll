@@ -24,6 +24,10 @@ type BuyRequest struct {
 	EquipmentId int `json:"equipmentId" binding:"required"`
 }
 
+type EquipRequest struct {
+	EquipmentUuid int `json:"equipmentUuid" binding:"required"`
+}
+
 // TODO set this up so the RNG can be manipulated based on the user's equipment
 func weightedChance() int {
 	// generate a number
@@ -136,6 +140,30 @@ func Buy(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Success!"})
 
+}
+
+// equip equipment
+func Equip(c *gin.Context) {
+	var request EquipRequest
+
+	// check if the request contains the equipmentUuid. if it doesn't, return an error
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid equipmentId"})
+		return
+	}
+
+	// grab the userid from the JWT
+	userUuid := c.GetString("userId")
+
+	// buy the item
+	err := database.BuyEquipment(userUuid, request.EquipmentUuid)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Success!"})
 }
 
 // get the shop stock

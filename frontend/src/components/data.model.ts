@@ -29,10 +29,17 @@ export interface Area {
 export interface Inventory {
     Clams: number
     InventoryItems: InventoryItem[]
+    EquipmentInventoryItems: EquipmentInventoryItem[]
 }
 
 export interface InventoryItem {
     Id: number
     SlotNumber: number
     Item: Item
+}
+
+export interface EquipmentInventoryItem {
+    Uuid: string
+    InventoryUuid: string
+    Equipment: Equipment
 }

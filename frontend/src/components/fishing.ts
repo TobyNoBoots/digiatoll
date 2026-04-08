@@ -41,6 +41,7 @@ export async function cast() {
         let jsonBody = { "areaId": parseInt(areaId) }
         let result: any = await sendJsonData('/api/cast/', "POST", jsonBody);
 
+
         if (result.error) {
             catchDiv.innerHTML = `Whoops! Something went wrong...`;
         } else {

@@ -249,7 +249,7 @@ func FetchUserLogin(username string) (string, string, string, error) {
 }
 
 // -----------------------------------------------------------
-// ------------------------------- Item Inventory
+// ------------------------------- User Inventory
 // -----------------------------------------------------------
 
 func FetchInventory(uuid string) (types.Inventory, error) {
@@ -260,7 +260,7 @@ func FetchInventory(uuid string) (types.Inventory, error) {
 		return types.Inventory{}, fmt.Errorf("starting the transaction: %w", err)
 	}
 
-	// we can defer to the start of this transcation here if anything further down fails
+	// we can defer to the start of this transaction here if anything further down fails
 	defer func() {
 		_ = transaction.Rollback()
 	}()
@@ -278,6 +278,13 @@ func FetchInventory(uuid string) (types.Inventory, error) {
 	}
 	inventory.InventoryItems = inventoryItems
 
+	equipmentItems, err := retrieveUserEquipmentItems(transaction, inventory.Uuid)
+	if err != nil {
+		// this will trigger our rollback from earlier if it fails
+		return types.Inventory{}, err
+	}
+	inventory.EquipmentItems = equipmentItems
+
 	if err := transaction.Commit(); err != nil {
 		return types.Inventory{}, fmt.Errorf("committing transaction: %w", err)
 	}
@@ -286,7 +293,7 @@ func FetchInventory(uuid string) (types.Inventory, error) {
 }
 
 func retrieveUserInventoryTable(transaction *sql.Tx, uuid string) (types.Inventory, error) {
-	//initalize the inventory
+	//initalize the item inventory
 	var inventory types.Inventory
 
 	selectSQL := `SELECT uuid, user_uuid, clams FROM data.inventories WHERE user_uuid = $1`
@@ -330,6 +337,36 @@ func retrieveUserInventoryItems(transaction *sql.Tx, inventoryId string) ([]type
 		return nil, fmt.Errorf("reading rows: %w", err)
 	}
 	return inventoryItems, nil
+}
+
+func retrieveUserEquipmentItems(tx *sql.Tx, inventory_uuid string) ([]types.EquipmentInventoryItem, error) {
+	var equipmentItems []types.EquipmentInventoryItem
+
+	// grab all equipment belonging to the user
+	equipmentQuery := `SELECT i.uuid, i.inventory_uuid, e.id, e.name, e.type, e.description, e.sprite, e.durability, e.stat FROM data.equipment_inventory i JOIN data.equipment e ON i.equipment_id = e.id WHERE inventory_uuid = $1 ORDER BY e.type ASC`
+
+	rows, err := tx.Query(equipmentQuery, inventory_uuid)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get equipment inventory: %w", err)
+	}
+
+	for rows.Next() {
+		var equipmentInventoryItem types.EquipmentInventoryItem
+		var equipmentItem types.Equipment
+
+		err = rows.Scan(&equipmentInventoryItem.Uuid, &equipmentInventoryItem.InventoryUuid, &equipmentItem.Id, &equipmentItem.Name, &equipmentItem.EquipmentType, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.Durability, &equipmentItem.Stat)
+
+		if err != nil {
+			return nil, fmt.Errorf("equipment row scan error: %w", err)
+		}
+		equipmentInventoryItem.Equipment = equipmentItem
+		equipmentItems = append(equipmentItems, equipmentInventoryItem)
+
+	}
+
+	return equipmentItems, nil
+
 }
 
 func SellItem(uuid string, slotId int) error {
@@ -522,12 +559,23 @@ func BuyEquipment(userUuid string, equipmentId int) error {
 
 }
 
-func GetEquipmentInventory(uuid string) ([]types.Equipment, error) {
+// equip an equipment item
+func EquipEquipmentItem(uuid string, equipmentItemUuid string) error {
 	// inventory uuid
-	var inventory_uuid string
-	var equipmentInventory types.EquipmentInventory
-	//initalize the inventory
-	var equipmentItems []types.Equipment
+	var inventoryUuid string
+
+	// values for the equipment item
+	var equipmentItemId string
+	var equipmentItemStat string
+	var equipmentItemType string
+
+	// start the transaction
+	tx, err := db.Begin()
+
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+	defer tx.Rollback()
 
 	// grab the users inventoryuuid
 	uuidQuery := `
@@ -535,33 +583,39 @@ func GetEquipmentInventory(uuid string) ([]types.Equipment, error) {
 		FROM data.inventories
 		WHERE user_uuid = $1
 	`
-	err := db.QueryRow(uuidQuery, uuid).Scan(&inventory_uuid)
+	err = tx.QueryRow(uuidQuery, uuid).Scan(&inventoryUuid)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user's inventory uuid: %w", err)
+		return fmt.Errorf("failed to get user's inventory uuid: %w", err)
 	}
 
-	// grab all equipment belonging to the user
-	equipmentQuery := `SELECT i.uuid, i.inventory_uuid, e.id, e.name, e.type, e.description, e.sprite, e.durability, e.stat FROM data.equipment_inventory i JOIN data.equipment e ON i.equipment_id = e.id WHERE inventory_uuid = $1 ORDER BY e.type ASC`
-
-	rows, err := db.Query(equipmentQuery, inventory_uuid)
+	// check to make sure the user actually owns the equipment item and grab its stats
+	equipmentCheckQuery := `
+		SELECT einv.equipment_id, e.stat, e.type
+		FROM data.equipment_inventory einv
+		JOIN data.equipment e
+		ON e.equipment_id
+		WHERE uuid = $1 AND inventory_uuid = $2
+		FROM UPDATE
+	`
+	err = tx.QueryRow(equipmentCheckQuery, equipmentItemUuid, inventoryUuid).Scan(&equipmentItemId, &equipmentItemStat, &equipmentItemType)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get equipment inventory: %w", err)
+		return fmt.Errorf("equipment item not found, or not your item: %w", err)
 	}
 
-	for rows.Next() {
-		var equipmentItem types.Equipment
+	// attempt to insert the item into the equipped items table
+	insertEquipmentItem := `
+		INSERT INTO data.equipped_items (inventory_id, equipment_type, stat)
+		VALUES $1, $2, $3
+	`
 
-		err = rows.Scan(&equipmentInventory.Uuid, &equipmentInventory.InventoryUuid, &equipmentItem.Id, &equipmentItem.Name, &equipmentItem.EquipmentType, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.Durability, &equipmentItem.Stat)
-
-		if err != nil {
-			return nil, fmt.Errorf("equipment row scan error: %w", err)
-		}
-
-		equipmentItems = append(equipmentItems, equipmentItem)
+	_, err = tx.Exec(insertEquipmentItem, inventoryUuid, equipmentItemUuid)
+	if err != nil {
+		return fmt.Errorf("error equipping item: %w", err)
 	}
 
-	return equipmentItems, nil
+	tx.Commit()
 
+	return nil
 }

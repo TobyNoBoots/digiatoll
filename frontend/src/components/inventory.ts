@@ -8,6 +8,8 @@ export async function getInventory() {
     let inventoryData: Inventory = result;
     let InventoryItems: InventoryItem[] = inventoryData.InventoryItems;
 
+    console.log(inventoryData);
+
     // constructan empty placeholder inventory
     const inventory = new Array(25).fill(null);
 
@@ -33,8 +35,8 @@ export async function getInventory() {
             const itemImage: HTMLImageElement = document.createElement('img');
 
             itemButton.id = `type-${slot.Item.ItemType}`;
+            itemButton.dataset.slotId = slot.Id.toString();
 
-            itemImage.id = slot.Id.toString();
             itemImage.src = `/images/${slot.Item.Sprite}`;
 
             // append the image to the anchor element
@@ -48,6 +50,7 @@ export async function getInventory() {
             } else {
                 console.error(`Error! >> Couldn't find an element with the ID '#s-inventory-container'`)
             }
+
 
         }
 
@@ -75,8 +78,11 @@ export async function sell(e: any) {
     const button = e.currentTarget as HTMLButtonElement;
     button.disabled = true;
 
+    const slotIdString = button.dataset.slotId as string;
+
+
     // grab the slots id from the item
-    let slotId = parseInt(e.target.id);
+    let slotId = parseInt(slotIdString, 10);
     let json = { 'slotId': slotId };
 
     // send the item to be sold to the api

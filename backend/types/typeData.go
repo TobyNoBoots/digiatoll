@@ -48,12 +48,13 @@ type Inventory struct {
 	UserId         string
 	Clams          int
 	InventoryItems []InventoryItem
+	EquipmentItems []EquipmentInventoryItem
 }
 
-type EquipmentInventory struct {
+type EquipmentInventoryItem struct {
 	Uuid          string
 	InventoryUuid string
-	Equipment     []Equipment
+	Equipment     Equipment
 }
 
 type InventoryItem struct {

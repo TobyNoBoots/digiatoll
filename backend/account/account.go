@@ -235,19 +235,19 @@ func GetInventory(c *gin.Context) {
 
 }
 
-func GetEquipmentInventory(c *gin.Context) {
-	// get the userid from the headers
-	userId := c.GetString("userId")
-	equipmentInventory, err := database.GetEquipmentInventory(userId)
+// func GetEquipmentInventory(c *gin.Context) {
+// 	// get the userid from the headers
+// 	userId := c.GetString("userId")
+// 	equipmentInventory, err := database.GetEquipmentInventory(userId)
 
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-		return
-	}
+// 	if err != nil {
+// 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+// 		return
+// 	}
 
-	c.JSON(http.StatusOK, equipmentInventory)
+// 	c.JSON(http.StatusOK, equipmentInventory)
 
-}
+// }
 
 // return the users information
 func WhoAmI(c *gin.Context) {

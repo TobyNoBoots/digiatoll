@@ -92,6 +92,10 @@ export async function setEquipment() {
     console.log(response);
 }
 
+export async function equipItem() {
+
+}
+
 // initial function
 export function init() {
     const header = createHeader();
