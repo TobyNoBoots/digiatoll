@@ -15,7 +15,7 @@ const equipmentInventoryTemplate = document.getElementById('equipment-inventory-
 // get the users inventory
 export async function getInventory() {
     let result: any = await getJsonData('/api/user/getinventory');
-    let inventoryData: Inventory = result;
+    inventoryData = result;
 
     return inventoryData;
 }
@@ -59,8 +59,6 @@ export function constructEquipmentInventory(equipmentItems: EquipmentInventoryIt
 }
 
 export async function setInventoryItems() {
-    inventoryData = await getInventory();
-
     let inventoryItems = inventoryData.InventoryItems;
 
     // construct an empty placeholder inventory
@@ -127,7 +125,6 @@ export async function setInventoryItems() {
 
 // set the inventory equipment
 export async function setInventoryEquipment() {
-    inventoryData = await getInventory();
     let equipmentItems: EquipmentInventoryItem[] = inventoryData.EquipmentItems;
 
     if (equipmentItems && equipmentItems.length > 0) {
@@ -149,6 +146,7 @@ export async function sell(e: any) {
     // send the item to be sold to the api
     let result: any = await sendJsonData('/api/user/sellitem', 'POST', json);
 
+    await getInventory();
     await setInventoryItems();
 
     button.disabled = false;
@@ -158,17 +156,30 @@ export async function sell(e: any) {
 export async function equip(e: any) {
     const select = e.target as HTMLSelectElement;
 
-    // send the item to be equipped
-    let equipmentUuid = select.value as string;;
-    let json = { 'equipmentUuid': equipmentUuid };
 
-    let result: any = await sendJsonData('/api/user/equipequipment', 'POST', json);
+    // if index 0 is selected, unequip the item
+    if (select.selectedIndex == 0) {
+        let result: any = await getJsonData('/api/user/unequipequipment');
 
-    await setInventoryEquipment();
+    } else {
+
+        // send the item to be equipped
+        let equipmentUuid = select.value as string;
+        let json = { 'equipmentUuid': equipmentUuid };
+
+        let result: any = await sendJsonData('/api/user/equipequipment', 'POST', json);
+
+        await getInventory();
+        await setInventoryEquipment();
+    }
 }
 
 export async function populateInventory() {
     inventoryData = await getInventory();
-    await setInventoryItems();
-    await setInventoryEquipment();
+    setInventoryItems();
+    setInventoryEquipment();
+}
+
+export function getLoadedInventory() {
+    return inventoryData;
 }

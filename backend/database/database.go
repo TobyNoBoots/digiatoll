@@ -106,7 +106,7 @@ func GetAreas() ([]types.Area, error) {
 	rows, err := db.Query("SELECT * FROM data.areas")
 
 	if err != nil {
-		fmt.Println(err)
+		return nil, fmt.Errorf("failed to query areas: %w", err)
 	}
 
 	defer rows.Close() // Ensure connection closes after function ends
@@ -662,4 +662,53 @@ func EquipEquipmentItem(uuid string, equipmentItemUuid string) error {
 	}
 
 	return nil
+}
+
+// unequip an equipment item
+func UnequipEquipmentItem(uuid string) error {
+	// inventory uuid
+	var inventoryUuid string
+
+	// start the transaction
+	tx, err := db.Begin()
+
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	// grab the users inventoryuuid
+	uuidQuery := `
+		SELECT uuid
+		FROM data.inventories
+		WHERE user_uuid = $1
+	`
+	err = tx.QueryRow(uuidQuery, uuid).Scan(&inventoryUuid)
+
+	if err != nil {
+		return fmt.Errorf("failed to get user's inventory uuid: %w", err)
+	}
+
+	deleteQuery := `
+		DELETE
+		FROM data.equipped_items
+		WHERE inventory_uuid = $1
+	`
+
+	_, err = tx.Exec(deleteQuery, inventoryUuid)
+
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("Nothing to unequip: %w", err)
+	}
+
+	if err != nil {
+		return fmt.Errorf("failed to unequip equipment: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return nil
+
 }

@@ -3,6 +3,7 @@ package gameplay
 import (
 	"digiatoll/backend/database"
 	"digiatoll/backend/types"
+	"fmt"
 	"math/rand"
 	"net/http"
 	"strconv"
@@ -13,7 +14,8 @@ import (
 
 // construct the JSON requests
 type CastRequest struct {
-	AreaId int `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
+	AreaId      int `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
+	EquippedRod int `json:"rod"`
 }
 
 type SellRequest struct {
@@ -28,10 +30,20 @@ type EquipRequest struct {
 	EquipmentUuid string `json:"equipmentUuid" binding:"required"`
 }
 
-// TODO set this up so the RNG can be manipulated based on the user's equipment
-func weightedChance() int {
+func weightedChance(equipmentModifier int) int {
 	// generate a number
 	n := rand.Intn(100)
+
+	// the stat from the users equipment
+	n += equipmentModifier
+
+	// add a clamp to avoid the number going out of range
+	if n < 0 {
+		n = 0
+	}
+	if n > 99 {
+		n = 99
+	}
 
 	// create a switch case for our percentages
 	switch {
@@ -56,7 +68,12 @@ func Cast(c *gin.Context) {
 		return
 	}
 
-	itemType := weightedChance()
+	// define the equipment modifier
+	equipmentModifier := request.EquippedRod
+
+	fmt.Println(request)
+
+	itemType := weightedChance(equipmentModifier)
 
 	// if we get -1 (ie: no item caught) return nothing
 	if itemType == -1 {
@@ -155,8 +172,22 @@ func Equip(c *gin.Context) {
 	// grab the userid from the JWT
 	userUuid := c.GetString("userId")
 
-	// buy the item
+	// equip the item
 	err := database.EquipEquipmentItem(userUuid, request.EquipmentUuid)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Success!"})
+}
+
+func Unequip(c *gin.Context) {
+	// grab the userid from the JWT
+	userUuid := c.GetString("userId")
+
+	err := database.UnequipEquipmentItem(userUuid)
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
