@@ -99,7 +99,7 @@ export async function cast() {
         if (item.ItemType == -1) {
             catchDiv.innerHTML = `You didn't catch anything`;
         } else {
-            catchDiv.innerHTML = `You caught a ${item.Name}!`;
+            catchDiv.innerHTML = `You caught ${item.Name}!`;
         }
         castBtn.innerHTML = oldText;
         castBtn.disabled = false;

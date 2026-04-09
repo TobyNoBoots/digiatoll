@@ -16,6 +16,14 @@ body {
   flex-direction: column;
 }
 
+a {
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
 /* ===== Fonts ===== */
 @font-face {
   font-family: medodica;

@@ -107,7 +107,7 @@ export async function setInventoryItems() {
             itemButton.id = `type-${slot.Item.ItemType}`;
             itemButton.dataset.slotId = slot.Id.toString();
 
-            itemImage.src = `/images/${slot.Item.Sprite}`;
+            itemImage.src = `/images/items/fish/${slot.Item.Sprite}.png`;
 
             // append the image to the anchor element
             itemButton.append(itemImage);
