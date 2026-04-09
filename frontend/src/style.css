@@ -172,7 +172,7 @@ this is useful for the 'p' in our GPS
 
 }
 
-#s-equipment-container {
+/* #s-equipment-container {
   background-color: rgba(255, 255, 255, 0.4);
   display: grid;
   max-width: fit-content;
@@ -243,4 +243,4 @@ this is useful for the 'p' in our GPS
     }
   }
 
-}
+} */

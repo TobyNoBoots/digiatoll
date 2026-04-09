@@ -44,11 +44,13 @@ type UserProfile struct {
 }
 
 type Inventory struct {
-	Uuid           string
-	UserId         string
-	Clams          int
-	InventoryItems []InventoryItem
-	EquipmentItems []EquipmentInventoryItem
+	Uuid            string
+	UserId          string
+	Clams           int
+	EquippedRodUuid string
+	EquippedRodStat int
+	InventoryItems  []InventoryItem
+	EquipmentItems  []EquipmentInventoryItem
 }
 
 type EquipmentInventoryItem struct {

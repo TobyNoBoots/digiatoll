@@ -28,6 +28,8 @@ export interface Area {
 
 export interface Inventory {
     Clams: number
+    EquippedRodUuid: string
+    EquippedRodStat: number
     InventoryItems: InventoryItem[]
     EquipmentItems: EquipmentInventoryItem[]
 }
