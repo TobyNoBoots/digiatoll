@@ -2,6 +2,18 @@ import type { Equipment, Inventory } from "./data.model";
 import { createHeader } from "./header";
 import { getJsonData, sendJsonData } from "./toolkit";
 
+import { Spinner } from "spin.js";
+const target = document.getElementById('spinner') as HTMLDivElement;
+
+const opts = {
+    lines: 12,
+    length: 7,
+    width: 5,
+    radius: 10,
+    color: '#000',
+};
+const spinner = new Spinner(opts).spin(target);
+
 // grab the shop container from the dom
 const shopContainer = document.getElementById('s-shop-container') as HTMLDivElement;
 
@@ -62,7 +74,7 @@ export async function setCurrency() {
     let inventory: Inventory = response;
 
     if (inventory != null) {
-        walletElement.innerHTML = `Clams: ${inventory.Clams}`;
+        walletElement.innerHTML = `Your Clams: ${inventory.Clams}`;
     }
 }
 
@@ -84,11 +96,13 @@ export async function setStock() {
 }
 
 // initial function
-export function init() {
+export async function init() {
     const header = createHeader();
     document.body.prepend(header);
-    setCurrency();
-    setStock();
+    await setCurrency();
+    await setStock();
+    document.getElementById('overlay')!.style.display = 'none';
+    spinner.stop();
 }
 
 init();

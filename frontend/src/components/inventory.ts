@@ -1,3 +1,4 @@
+import type { HtmlTagDescriptor } from "vite";
 import type { Equipment, EquipmentInventoryItem, Inventory } from "./data.model";
 import { getJsonData, sendJsonData } from "./toolkit";
 
@@ -11,6 +12,7 @@ const equipmentContainer = document.getElementById('s-equipment-container') as H
 // equipment template
 const equipmentInventoryTemplate = document.getElementById('equipment-inventory-template') as HTMLTemplateElement;
 
+const inventoryContainer = document.getElementById("s-inventory-container") as HTMLElement;
 
 // get the users inventory
 export async function getInventory() {
@@ -24,19 +26,26 @@ export async function getInventory() {
 export function constructEquipmentInventory(equipmentItems: EquipmentInventoryItem[]) {
     // equipment inventory template
     const equipmentInventoryTemplateClone = equipmentInventoryTemplate.content.cloneNode(true) as DocumentFragment;
+
     // get each element
+    const equipmentInventoryParagraph = equipmentInventoryTemplateClone.querySelector('p') as HTMLParagraphElement;
+
+    equipmentInventoryParagraph.innerHTML = 'Currently Equipped';
+    const equipmentInventoryImage = equipmentInventoryTemplateClone.querySelector('img') as HTMLImageElement;
+
     const equipmentInventorySelect = equipmentInventoryTemplateClone.querySelector('select') as HTMLSelectElement;
     equipmentContainer.innerHTML = '';
 
     const equipmentInventoryOptionTemplate = equipmentInventoryTemplateClone.querySelector('option') as HTMLOptionElement;
 
     equipmentInventoryOptionTemplate.innerHTML = 'Bare Hands';
-    equipmentInventoryOptionTemplate.id = '';
+    equipmentInventoryOptionTemplate.id = 'Bare Hands';
+
+    let matched = false;
 
     for (const equipmentItem of equipmentItems) {
 
         const equipmentInventoryOption = equipmentInventoryOptionTemplate.cloneNode(true) as HTMLOptionElement;
-
 
         equipmentInventoryOption.id = equipmentItem.Equipment.Id.toString();
         equipmentInventoryOption.value = equipmentItem.Uuid;
@@ -46,16 +55,26 @@ export function constructEquipmentInventory(equipmentItems: EquipmentInventoryIt
 
         // select the option if the item is currently equipped
         if (inventoryData.EquippedRodUuid == equipmentItem.Uuid) {
+            equipmentInventoryImage.src = `/images/${equipmentItem.Equipment.Sprite}.png`;
             equipmentInventoryOption.selected = true;
+            matched = true;
         }
 
         equipmentInventoryOption.dataset.equipmentUuid = equipmentItem.Uuid;
         equipmentInventorySelect.appendChild(equipmentInventoryOption);
     }
 
-    equipmentInventorySelect.addEventListener("change", (e: any) => equip(e));
+    if (!matched) {
+        equipmentInventorySelect.selectedIndex = 0;
+        equipmentInventoryImage.src = `/images/barehands.png`;
+    }
 
-    equipmentContainer.appendChild(equipmentInventorySelect);
+    if (equipmentInventorySelect.dataset.listenerAttached !== "true") {
+        equipmentInventorySelect.addEventListener("change", (e: any) => equip(e));
+        equipmentInventorySelect.dataset.listenerAttached = "true";
+    }
+
+    equipmentContainer.appendChild(equipmentInventoryTemplateClone);
 }
 
 export async function setInventoryItems() {
@@ -112,6 +131,8 @@ export async function setInventoryItems() {
         const emptyItemButton: HTMLButtonElement = document.createElement('button');
         emptyItemButton.id = `type-empty`;
         const emptyItemImage: HTMLImageElement = document.createElement('img');
+        emptyItemImage.src = "/images/trans.png"
+
         emptyItemButton.append(emptyItemImage);
 
         if (item != null) {
@@ -127,9 +148,8 @@ export async function setInventoryItems() {
 export async function setInventoryEquipment() {
     let equipmentItems: EquipmentInventoryItem[] = inventoryData.EquipmentItems;
 
-    if (equipmentItems && equipmentItems.length > 0) {
-        constructEquipmentInventory(equipmentItems);
-    }
+    constructEquipmentInventory(equipmentItems || []);
+
 }
 
 // sell the selected item
@@ -160,6 +180,9 @@ export async function equip(e: any) {
     // if index 0 is selected, unequip the item
     if (select.selectedIndex == 0) {
         let result: any = await getJsonData('/api/user/unequipequipment');
+
+        await getInventory();
+        await setInventoryEquipment();
 
     } else {
 

@@ -27,8 +27,8 @@ export async function setGreeting() {
     if (username != null) {
         let greetingDiv = document.getElementById("s-greeting") as HTMLDivElement;
         navigationDiv.innerHTML = `
+        <a href="/page/account/areaSelect/">Area Select</a>
         <a href="/page/shop/">Shop</a>
-        <a href="/page/account/profile/">View Profile</a>
         <a href="/page/account/signOut/">Logout</a>
         `
 

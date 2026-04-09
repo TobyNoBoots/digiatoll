@@ -1,246 +1,325 @@
-/* fonts */
+/* ===== Base Reset ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== Fonts ===== */
 @font-face {
   font-family: medodica;
   src: url(/fonts/MedodicaRegular.otf);
 }
 
-/* fonts */
 @font-face {
   font-family: yoster;
   src: url(/fonts/yoster.ttf);
 }
 
-html,
-body {
-  height: 100%;
-  margin: 0;
-}
-
+/* ===== Layout ===== */
 .g-body {
   display: flex;
   flex-direction: column;
-  align-content: center;
+  align-items: center;
   text-align: center;
   font-family: medodica;
   background: linear-gradient(to top, #0A2540, #2EC4B6);
-  background-repeat: no-repeat;
   min-height: 100vh;
+  padding: 1rem;
+  font-size: 24px;
 }
 
+/* ===== Header ===== */
 .g-header {
   width: 100%;
+  max-width: 900px;
   display: flex;
-  flex-direction: row;
-  gap: 2%;
+  flex-wrap: wrap;
+  /* important */
+  gap: 10px;
   justify-content: center;
   align-items: center;
   font-family: yoster;
-
-  a {
-    font-family: medodica;
-    align-items: center;
-  }
-
-  #s-greeting {
-    font-family: medodica;
-  }
-
-  #s-container {
-    text-align: center;
-  }
+  font-size: 1.2rem;
 }
 
-/* wildcard for anything that starts with "p"
-this is useful for the 'p' in our GPS
-*/
+.g-header a {
+  font-family: medodica;
+}
+
+
+#s-greeting {
+  font-family: medodica;
+}
+
+#verdict {
+  display: block;
+  justify-self: center;
+}
+
+/* ===== Generic section blocks ===== */
 [id^="p-"] {
   display: flex;
   flex-direction: column;
-  text-align: center;
+  align-items: center;
+  width: 100%;
+  max-width: 900px;
+}
+
+/* ===== Shop ===== */
+#s-shop-container {
+  display: flex;
+  flex-wrap: wrap;
+  /* responsive row wrap */
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+#s-shop-container [id^="shop-item-"] {
+  width: 140px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
 }
 
-
-#verdict {
-  justify-self: center;
+#s-shop-container img {
+  width: 64px;
+  height: 64px;
 }
 
-#p-shop {
-
-  [id^="shop-item-"] {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-
-    img {
-      max-width: 32px;
-      max-height: 32px;
-    }
-
-    button {
-      margin: 10%;
-    }
-  }
-}
-
+/* ===== Forms ===== */
+#s-account-form,
 #s-fishable-form {
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  gap: 4px;
-}
-
-#s-account-form {
-  flex-direction: column;
-  display: flex;
-  gap: 10px;
-  text-align: center;
-  justify-self: center;
+  width: 100%;
   max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
+/* ===== Inventory Grid ===== */
 #s-inventory-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+
+
+  width: 100%;
+  max-width: 400px;
+  padding: 10px;
+
   background-color: rgba(255, 255, 255, 0.4);
-  display: grid;
-  max-width: fit-content;
-  align-self: center;
-  grid-template-columns: repeat(5, 64px);
-  grid-template-rows: repeat(5, 64px);
-  gap: 3px;
-  padding: 1%;
   border: 2px solid black;
-  border-radius: 5%;
-
-  img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    box-sizing: border-box;
-    padding: 20%;
-  }
-
-  button#type-empty {
-    background-color: rgba(211, 211, 211, 0);
-    border: 1px solid black;
-    border-radius: 5%;
-  }
-
-  button#type-0 {
-    background-color: rgba(211, 211, 211, 0.7);
-    border: 1px solid black;
-    border-radius: 5%;
-
-    &:hover {
-      background-color: rgba(211, 211, 211, 1);
-      border: none;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-    }
-  }
-
-  button#type-1 {
-    background-color: rgba(135, 206, 250, 0.7);
-    border: 1px solid black;
-    border-radius: 5%;
-
-    &:hover {
-      background-color: rgba(135, 206, 250, 1);
-      border: none;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-    }
-  }
-
-  button#type-2 {
-    background-color: rgba(255, 215, 0, 0.7);
-    border: 1px solid black;
-    border-radius: 5%;
-
-    &:hover {
-      background-color: rgba(255, 215, 0, 1);
-      border: none;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-    }
-  }
-
+  border-radius: 10px;
 }
 
-/* #s-equipment-container {
-  background-color: rgba(255, 255, 255, 0.4);
-  display: grid;
-  max-width: fit-content;
-  align-self: center;
-  grid-template-columns: repeat(5, 64px);
-  grid-template-rows: repeat(5, 64px);
-  gap: 3px;
-  padding: 1%;
-  border: 2px solid black;
+#s-inventory-container img {
+  width: 100%;
+  height: auto;
+}
+
+/* Buttons */
+#s-inventory-container button {
+  max-width: 64px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+button#type-empty {
+  background-color: rgba(211, 211, 211, 0);
+  border: 1px solid black;
   border-radius: 5%;
+  width: 100%;
+  height: 100%;
+}
 
-  img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    box-sizing: border-box;
-    padding: 20%;
+button#type-0,
+button#type-1,
+button#type-2 {
+  border: 1px solid black;
+  border-radius: 5%;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover {
+    border: none;
   }
 
-  button#type-empty {
-    background-color: rgba(211, 211, 211, 0);
-    border: 1px solid black;
-    border-radius: 5%;
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+button#type-0 {
+  background-color: rgba(211, 211, 211, 0.7);
+}
+
+button#type-1 {
+  background-color: rgba(135, 206, 250, 0.7);
+}
+
+button#type-2 {
+  background-color: rgba(255, 215, 0, 0.7);
+}
+
+
+/* ===== Equipment ===== */
+#s-equipment-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+#s-equipment-container img {
+  width: 80px;
+  height: auto;
+}
+
+/* ===== Areas ===== */
+#s-area-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5rem;
+  width: 100%;
+}
+
+#s-area-header h1 {
+  font-size: 2.5rem;
+}
+
+#area-item {
+  width: 120px;
+  gap: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#area-item img {
+  width: 100%;
+  height: auto;
+}
+
+/* ===== Overlay ===== */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(to top, #0A2540, #2EC4B6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+/* ===== RESPONSIVE BREAKPOINTS ===== */
+
+/* Tablet */
+@media (max-width: 768px) {
+  .g-header {
+    font-size: 1rem;
   }
 
-  button#type-0 {
-    background-color: rgba(211, 211, 211, 0.7);
-    border: 1px solid black;
-    border-radius: 5%;
+  #s-inventory-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    justify-items: center;
 
-    &:hover {
-      background-color: rgba(211, 211, 211, 1);
-      border: none;
-    }
+  }
+}
 
-    &:disabled {
-      opacity: 0.5;
-    }
+/* Mobile */
+@media (max-width: 480px) {
+  .g-header {
+    flex-direction: column;
   }
 
-  button#type-1 {
-    background-color: rgba(135, 206, 250, 0.7);
-    border: 1px solid black;
-    border-radius: 5%;
-
-    &:hover {
-      background-color: rgba(135, 206, 250, 1);
-      border: none;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-    }
+  #s-inventory-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    justify-items: center;
   }
 
-  button#type-2 {
-    background-color: rgba(255, 215, 0, 0.7);
-    border: 1px solid black;
-    border-radius: 5%;
-
-    &:hover {
-      background-color: rgba(255, 215, 0, 1);
-      border: none;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-    }
+  #s-shop-container [id^="shop-item-"] {
+    width: 45%;
   }
 
-} */
+  #area-item {
+    width: 45%;
+  }
+}
+
+@keyframes spinner-line-fade-more {
+
+  0%,
+  100% {
+    opacity: 0;
+    /* minimum opacity */
+  }
+
+  1% {
+    opacity: 1;
+  }
+}
+
+@keyframes spinner-line-fade-quick {
+
+  0%,
+  39%,
+  100% {
+    opacity: 0.25;
+    /* minimum opacity */
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes spinner-line-fade-default {
+
+  0%,
+  100% {
+    opacity: 0.22;
+    /* minimum opacity */
+  }
+
+  1% {
+    opacity: 1;
+  }
+}
+
+@keyframes spinner-line-shrink {
+
+  0%,
+  25%,
+  100% {
+    /* minimum scale and opacity */
+    transform: scale(0.5);
+    opacity: 0.25;
+  }
+
+  26% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

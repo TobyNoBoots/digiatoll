@@ -463,6 +463,21 @@ func AddItemToInventory(uuid string, itemId string) error {
 
 	inventoryId := inventory.Uuid
 
+	// check for inventory limit
+	var itemCount int64
+	const countSQL = `
+        SELECT COUNT(*) FROM data.item_inventory
+        WHERE inventory_uuid = $1;
+    `
+	err = transaction.QueryRow(countSQL, inventoryId).Scan(&itemCount)
+	if err != nil {
+		return fmt.Errorf("querying item count: %w", err)
+	}
+
+	if itemCount >= 25 {
+		return fmt.Errorf("inventory is full (max 25 items)")
+	}
+
 	var maxSlot sql.NullInt64
 	const maxSlotSQL = `
 		SELECT MAX(slot) FROM data.item_inventory

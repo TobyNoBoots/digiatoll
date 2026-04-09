@@ -3,12 +3,28 @@ import type { Area, Inventory, Item } from "./data.model";
 import { getInventory, getLoadedInventory, populateInventory, setInventoryItems } from "./inventory";
 import { createHeader } from "./header";
 
+import { Spinner } from "spin.js";
+const target = document.getElementById('spinner') as HTMLDivElement;
+
+const opts = {
+    lines: 12,
+    length: 7,
+    width: 5,
+    radius: 10,
+    color: '#000',
+};
+const spinner = new Spinner(opts).spin(target);
+
 // ---------------------- html containers --------------------
 // area header template
 const areaHeaderTemplate = document.getElementById('area-header-template') as HTMLTemplateElement;
 
 // area header container
 const areaHeaderContainer = document.getElementById('s-area-header') as HTMLDivElement;
+
+let userInventory: Inventory;
+
+let inventoryFull: boolean = false;
 
 let areaId: number;
 // setup the page
@@ -41,6 +57,8 @@ export async function init() {
     constructAreaHeader(areaName);
 
     await populateInventory()
+    document.getElementById('overlay')!.style.display = 'none';
+    spinner.stop();
 
 }
 
@@ -57,7 +75,14 @@ export async function cast() {
     castBtn.innerHTML = `...`;
     castBtn.disabled = true;
 
-    let userInventory: Inventory = getLoadedInventory();
+    userInventory = getLoadedInventory();
+
+    if (userInventory.InventoryItems && userInventory.InventoryItems.length >= 25) {
+        castBtn.innerHTML = oldText;
+        castBtn.disabled = false;
+        catchDiv.innerHTML = `Inventory Full!`;
+        return
+    }
 
     let equippedRodStat: number = userInventory.EquippedRodStat;
 
@@ -79,8 +104,8 @@ export async function cast() {
         castBtn.innerHTML = oldText;
         castBtn.disabled = false;
         await getInventory();
-        await setInventoryItems();
 
+        await setInventoryItems();
     }
 }
 

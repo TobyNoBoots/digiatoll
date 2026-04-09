@@ -4,6 +4,7 @@ export function init() {
     // specify the form data elements
     const form = document.getElementById('s-account-form') as HTMLFormElement;
     const submitButton = document.getElementById('submit') as HTMLButtonElement;
+    const backToLoginButton = document.getElementById('login') as HTMLButtonElement;
     const verdictDiv = document.getElementById('verdict') as HTMLDivElement;
 
     let verdict = "";
@@ -45,6 +46,12 @@ export function init() {
             verdictDiv.innerHTML = verdict;
             verdictDiv.style.display = "flex";
         }
+    });
+
+    backToLoginButton.addEventListener('click', (e: Event) => {
+        e.preventDefault();
+        window.location.replace('/page/account/signIn/');
+
     });
 
 }
