@@ -25,7 +25,7 @@ type BuyRequest struct {
 }
 
 type EquipRequest struct {
-	EquipmentUuid int `json:"equipmentUuid" binding:"required"`
+	EquipmentUuid string `json:"equipmentUuid" binding:"required"`
 }
 
 // TODO set this up so the RNG can be manipulated based on the user's equipment
@@ -156,7 +156,7 @@ func Equip(c *gin.Context) {
 	userUuid := c.GetString("userId")
 
 	// buy the item
-	err := database.BuyEquipment(userUuid, request.EquipmentUuid)
+	err := database.EquipEquipmentItem(userUuid, request.EquipmentUuid)
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

@@ -1,16 +1,62 @@
-// TODO refactor the item elements to be buttons so they can be disabled during the sell request, to avoid spam clicking
-import type { Inventory, InventoryItem } from "./data.model";
+import type { Equipment, EquipmentInventoryItem, Inventory } from "./data.model";
 import { getJsonData, sendJsonData } from "./toolkit";
+
+// fetch
+let inventoryData: Inventory
+
+// ---------------------- html containers --------------------
+// equipment container
+const equipmentContainer = document.getElementById('s-equipment-container') as HTMLDivElement;
+
+// equipment template
+const equipmentInventoryTemplate = document.getElementById('equipment-inventory-template') as HTMLTemplateElement;
+
 
 // get the users inventory
 export async function getInventory() {
     let result: any = await getJsonData('/api/user/getinventory');
     let inventoryData: Inventory = result;
-    let InventoryItems: InventoryItem[] = inventoryData.InventoryItems;
 
-    console.log(inventoryData);
+    return inventoryData;
+}
 
-    // constructan empty placeholder inventory
+// ----------------------- template cloning logic ----------------
+export function constructEquipmentInventory(equipment: Equipment, equipmentUuid: string) {
+    // equipment inventory template
+    const equipmentInventoryTemplateClone = equipmentInventoryTemplate.content.cloneNode(true) as DocumentFragment;
+
+    // get each element
+    const equipmentInventoryDiv = equipmentInventoryTemplateClone.querySelector('div') as HTMLDivElement;
+
+    const equipmentInventoryParagraph = equipmentInventoryTemplateClone.querySelector('p') as HTMLParagraphElement;
+
+    const equipmentInventoryImg = equipmentInventoryTemplateClone.querySelector('img') as HTMLImageElement;
+
+    const equipmentInventoryButton = equipmentInventoryTemplateClone.querySelector('button') as HTMLButtonElement;
+
+    equipmentInventoryDiv.id = equipment.Id.toString();
+
+    equipmentInventoryParagraph.id = equipment.Id.toString();
+
+    equipmentInventoryImg.id = equipment.Id.toString();
+    equipmentInventoryImg.src = `/images/${equipment.Sprite}.png`;
+
+    equipmentInventoryButton.id = equipment.Id.toString();
+
+    // EQUIPMENT UUID
+    equipmentInventoryButton.dataset.equipmentUuid = equipmentUuid;
+
+    equipmentInventoryButton.addEventListener("click", (e: any) => equip(e));
+
+    equipmentContainer.appendChild(equipmentInventoryDiv);
+}
+
+export async function setInventoryItems() {
+    let inventoryData = await getInventory();
+
+    let inventoryItems = inventoryData.InventoryItems;
+
+    // construct an empty placeholder inventory
     const inventory = new Array(25).fill(null);
 
     // construct the inventory container
@@ -25,8 +71,8 @@ export async function getInventory() {
 
     currencyContainer.innerHTML = `Clams: ${inventoryData.Clams.toString()}`;
 
-    if (InventoryItems != null) {
-        for (const slot of InventoryItems) {
+    if (inventoryItems != null) {
+        for (const slot of inventoryItems) {
             // grab the first empty a item slot and delete it
             let emptyItem = inventory.indexOf(null);
             inventory.splice(emptyItem, 1);
@@ -51,7 +97,6 @@ export async function getInventory() {
                 console.error(`Error! >> Couldn't find an element with the ID '#s-inventory-container'`)
             }
 
-
         }
 
     }
@@ -73,6 +118,18 @@ export async function getInventory() {
     };
 }
 
+// set the inventory equipment
+export async function setInventoryEquipment() {
+    let inventoryData = await getInventory();
+    let equipmentItems: EquipmentInventoryItem[] = inventoryData.EquipmentItems;
+
+    if (equipmentItems && equipmentItems.length > 0)
+        for (const equipmentItem of equipmentItems) {
+            let equipmentUuid = equipmentItem.Uuid;
+            constructEquipmentInventory(equipmentItem.Equipment, equipmentUuid);
+        }
+}
+
 // sell the selected item
 export async function sell(e: any) {
     const button = e.currentTarget as HTMLButtonElement;
@@ -80,16 +137,36 @@ export async function sell(e: any) {
 
     const slotIdString = button.dataset.slotId as string;
 
-
     // grab the slots id from the item
     let slotId = parseInt(slotIdString, 10);
     let json = { 'slotId': slotId };
 
     // send the item to be sold to the api
-
     let result: any = await sendJsonData('/api/user/sellitem', 'POST', json);
 
-    await getInventory();
+    await setInventoryItems();
 
     button.disabled = false;
+}
+
+// equip selected item
+export async function equip(e: any) {
+    const button = e.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+
+    // send the item to be equipped
+    let equipmentUuid = button.dataset.equipmentUuid as string;;
+    let json = { 'equipmentUuid': equipmentUuid };
+    console.log(equipmentUuid);
+
+    // send the item to be sold to the api
+    let result: any = await sendJsonData('/api/user/equipequipment', 'POST', json);
+
+    button.disabled = false;
+}
+
+export async function populateInventory() {
+    inventoryData = await getInventory();
+    await setInventoryItems();
+    await setInventoryEquipment();
 }

@@ -559,10 +559,120 @@ func BuyEquipment(userUuid string, equipmentId int) error {
 
 }
 
+// // equip an equipment item
+// func EquipEquipmentItem(ctx context.Context, uuid string, equipmentItemUuid string) error {
+// 	// inventory uuid
+// 	var inventoryUuid string
+
+// 	// equipment inventory uuid
+// 	var equipmentInventoryUuid string
+
+// 	// values for the equipment item
+// 	var equipmentItemId string
+// 	var equipmentItemStat string
+// 	var equipmentItemType string
+
+// 	// context for the postgres error
+// 	var pgErr *pq.Error
+
+// 	// start the transaction
+// 	tx, err := db.BeginTx(ctx, nil)
+
+// 	if err != nil {
+// 		return fmt.Errorf("starting the transaction: %w", err)
+// 	}
+// 	defer tx.Rollback()
+
+// 	// grab the users inventoryuuid
+// 	uuidQuery := `
+// 		SELECT uuid
+// 		FROM data.inventories
+// 		WHERE user_uuid = $1
+// 	`
+// 	err = tx.QueryRow(uuidQuery, uuid).Scan(&inventoryUuid)
+
+// 	if err != nil {
+// 		return fmt.Errorf("failed to get user's inventory uuid: %w", err)
+// 	}
+
+// 	// check to make sure the user actually owns the equipment item and grab its stats
+// 	equipmentCheckQuery := `
+// 		SELECT einv.uuid, einv.equipment_id, e.stat, e.type
+// 		FROM data.equipment_inventory einv
+// 		JOIN data.equipment e
+// 		ON einv.equipment_id = e.id
+// 		WHERE uuid = $1 AND inventory_uuid = $2
+// 	`
+// 	err = tx.QueryRow(equipmentCheckQuery, equipmentItemUuid, inventoryUuid).Scan(&equipmentInventoryUuid, &equipmentItemId, &equipmentItemStat, &equipmentItemType)
+
+// 	if err != nil {
+// 		return fmt.Errorf("equipment item not found, or not your item: %w", err)
+// 	}
+
+// 	// SQL syntax for inserting the equipment into the table
+// 	insertEquipmentItem := `
+// 		INSERT INTO data.equipped_items (equipment_inventory_uuid, equipment_type, stat, inventory_uuid)
+// 		VALUES ($1, $2, $3, $4)
+// 	`
+
+// 	// SQL syntax for updating the equipment in the table
+// 	updateEquipmentItem := `
+// 		UPDATE data.equipped_items
+// 		SET equipment_inventory_uuid = $1, equipment_type = $2, stat = $3
+// 		WHERE inventory_uuid = $4
+// 	`
+
+// 	// this creates a "checkpoint" we can return to if the INSERT fails
+// 	if _, err := tx.ExecContext(ctx, "SAVEPOINT sp_insert"); err != nil {
+// 		tx.Rollback()
+// 		return err
+// 	}
+
+// 	// try to insert item into the table
+// 	_, err = tx.ExecContext(ctx, insertEquipmentItem, equipmentInventoryUuid, equipmentItemType, equipmentItemStat, inventoryUuid)
+// 	if errors.As(err, &pgErr) {
+
+// 		// if a duplicate is found
+// 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+
+// 			fmt.Printf("DEBUG: Insert failed with code: %s, message: %s\n", pgErr.Code, pgErr.Message)
+
+// 			if _, rbErr := tx.ExecContext(ctx, "ROLLBACK TO SAVEPOINT sp_insert"); rbErr != nil {
+// 				tx.Rollback()
+// 				return fmt.Errorf("failed to rollback savepoint: %w", rbErr)
+// 			}
+
+// 			// try to update the entry
+// 			_, updateErr := tx.ExecContext(ctx, updateEquipmentItem, equipmentInventoryUuid, equipmentItemType, equipmentItemStat, inventoryUuid)
+
+// 			// if the update fails
+// 			if updateErr != nil {
+// 				tx.Rollback()
+// 				return fmt.Errorf("failed to update existing equipment: %w", updateErr)
+// 			}
+
+// 			// if the insert fails
+// 		} else {
+
+// 			tx.Rollback()
+// 			return fmt.Errorf("error equipping item (insert failed): %w", err)
+// 		}
+// 	}
+
+// 	if err := tx.Commit(); err != nil {
+// 		return fmt.Errorf("failed to commit transaction: %w", err)
+// 	}
+
+// 	return nil
+// }
+
 // equip an equipment item
 func EquipEquipmentItem(uuid string, equipmentItemUuid string) error {
 	// inventory uuid
 	var inventoryUuid string
+
+	// equipment inventory uuid
+	var equipmentInventoryUuid string
 
 	// values for the equipment item
 	var equipmentItemId string
@@ -591,31 +701,39 @@ func EquipEquipmentItem(uuid string, equipmentItemUuid string) error {
 
 	// check to make sure the user actually owns the equipment item and grab its stats
 	equipmentCheckQuery := `
-		SELECT einv.equipment_id, e.stat, e.type
+		SELECT einv.uuid, einv.equipment_id, e.stat, e.type
 		FROM data.equipment_inventory einv
 		JOIN data.equipment e
-		ON e.equipment_id
+		ON einv.equipment_id = e.id
 		WHERE uuid = $1 AND inventory_uuid = $2
-		FROM UPDATE
 	`
-	err = tx.QueryRow(equipmentCheckQuery, equipmentItemUuid, inventoryUuid).Scan(&equipmentItemId, &equipmentItemStat, &equipmentItemType)
+	err = tx.QueryRow(equipmentCheckQuery, equipmentItemUuid, inventoryUuid).Scan(&equipmentInventoryUuid, &equipmentItemId, &equipmentItemStat, &equipmentItemType)
 
 	if err != nil {
 		return fmt.Errorf("equipment item not found, or not your item: %w", err)
 	}
 
-	// attempt to insert the item into the equipped items table
+	// SQL syntax for inserting the equipment into the table
+	// if it conflicts with the database check, update instead
 	insertEquipmentItem := `
-		INSERT INTO data.equipped_items (inventory_id, equipment_type, stat)
-		VALUES $1, $2, $3
+		INSERT INTO data.equipped_items (equipment_inventory_uuid, equipment_type, stat, inventory_uuid)
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (inventory_uuid, equipment_type) DO UPDATE
+		SET equipment_inventory_uuid = EXCLUDED.equipment_inventory_uuid,
+		equipment_type = EXCLUDED.equipment_type,
+		stat = EXCLUDED.stat;
 	`
 
-	_, err = tx.Exec(insertEquipmentItem, inventoryUuid, equipmentItemUuid)
+	// try to insert item into the table
+	_, err = tx.Exec(insertEquipmentItem, equipmentInventoryUuid, equipmentItemType, equipmentItemStat, inventoryUuid)
+
 	if err != nil {
-		return fmt.Errorf("error equipping item: %w", err)
+		return fmt.Errorf("failed to insert equipment: %w", err)
 	}
 
-	tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
 
 	return nil
 }

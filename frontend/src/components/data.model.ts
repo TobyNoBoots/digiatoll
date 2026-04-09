@@ -29,7 +29,7 @@ export interface Area {
 export interface Inventory {
     Clams: number
     InventoryItems: InventoryItem[]
-    EquipmentInventoryItems: EquipmentInventoryItem[]
+    EquipmentItems: EquipmentInventoryItem[]
 }
 
 export interface InventoryItem {

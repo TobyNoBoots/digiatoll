@@ -8,7 +8,6 @@ const shopContainer = document.getElementById('s-shop-container') as HTMLDivElem
 // grab the wallet element from the dom
 const walletElement = document.getElementById('s-currency') as HTMLParagraphElement;
 
-
 // grab the item template from the dom
 const shopItemTemplate = document.getElementById('shop-item') as HTMLTemplateElement;
 
@@ -55,7 +54,6 @@ export async function buy(e: any) {
     let result: any = await sendJsonData('/api/user/buyequipment', 'POST', json);
 
     setCurrency();
-
 }
 
 export async function setCurrency() {
@@ -85,24 +83,12 @@ export async function setStock() {
     }
 }
 
-// set the users equipment
-export async function setEquipment() {
-    const response: any = await getJsonData('/api/user/getequipmentinventory');
-
-    console.log(response);
-}
-
-export async function equipItem() {
-
-}
-
 // initial function
 export function init() {
     const header = createHeader();
     document.body.prepend(header);
     setCurrency();
     setStock();
-    setEquipment();
 }
 
 init();

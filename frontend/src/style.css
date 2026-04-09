@@ -171,3 +171,76 @@ this is useful for the 'p' in our GPS
   }
 
 }
+
+#s-equipment-container {
+  background-color: rgba(255, 255, 255, 0.4);
+  display: grid;
+  max-width: fit-content;
+  align-self: center;
+  grid-template-columns: repeat(5, 64px);
+  grid-template-rows: repeat(5, 64px);
+  gap: 3px;
+  padding: 1%;
+  border: 2px solid black;
+  border-radius: 5%;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    box-sizing: border-box;
+    padding: 20%;
+  }
+
+  button#type-empty {
+    background-color: rgba(211, 211, 211, 0);
+    border: 1px solid black;
+    border-radius: 5%;
+  }
+
+  button#type-0 {
+    background-color: rgba(211, 211, 211, 0.7);
+    border: 1px solid black;
+    border-radius: 5%;
+
+    &:hover {
+      background-color: rgba(211, 211, 211, 1);
+      border: none;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  button#type-1 {
+    background-color: rgba(135, 206, 250, 0.7);
+    border: 1px solid black;
+    border-radius: 5%;
+
+    &:hover {
+      background-color: rgba(135, 206, 250, 1);
+      border: none;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  button#type-2 {
+    background-color: rgba(255, 215, 0, 0.7);
+    border: 1px solid black;
+    border-radius: 5%;
+
+    &:hover {
+      background-color: rgba(255, 215, 0, 1);
+      border: none;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+}

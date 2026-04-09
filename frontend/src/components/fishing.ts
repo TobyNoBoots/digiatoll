@@ -1,11 +1,11 @@
 import { sendJsonData } from "./toolkit";
 import type { Item } from "./data.model";
-import { getInventory } from "./inventory";
+import { populateInventory, setInventoryItems } from "./inventory";
 import { createHeader } from "./header";
 
 let areaId: string | null = "";
 // setup the page
-export function init() {
+export async function init() {
     const url = new URLSearchParams(window.location.search);
 
     areaId = url.get('area');
@@ -20,7 +20,8 @@ export function init() {
         document.getElementById('castBtn')?.addEventListener('click', cast);
     }
 
-    getInventory()
+    await populateInventory()
+
 }
 
 export async function cast() {
@@ -41,7 +42,6 @@ export async function cast() {
         let jsonBody = { "areaId": parseInt(areaId) }
         let result: any = await sendJsonData('/api/cast/', "POST", jsonBody);
 
-
         if (result.error) {
             catchDiv.innerHTML = `Whoops! Something went wrong...`;
         } else {
@@ -56,7 +56,7 @@ export async function cast() {
             }
             castBtn.innerHTML = oldText;
             castBtn.disabled = false;
-            getInventory()
+            await setInventoryItems();
 
         }
     }
