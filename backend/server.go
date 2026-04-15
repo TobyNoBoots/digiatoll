@@ -14,10 +14,15 @@ import (
 )
 
 func main() {
+	err := database.LoadEnv()
+
+	if err != nil {
+		fmt.Println(err.Error())
+	}
+
 	// set up the database connection pool
-	database.LoadEnv()
 	if err := database.Database(); err != nil {
-		panic(err)
+		fmt.Println("No .env file found (expected in Docker), using environment variables.")
 	}
 
 	// define the router with gin
@@ -47,7 +52,7 @@ func main() {
 	}
 
 	// set trusted proxies for dev
-	router.SetTrustedProxies([]string{"172.22.0.1", "172.17.0.1:8080/", "192.168.2.132"})
+	router.SetTrustedProxies([]string{"172.22.0.1", "172.17.0.1:8080/", "192.168.2.132", "172.22.0.1"})
 
 	router.Static("/assets", "../frontend/public")
 
@@ -131,6 +136,15 @@ func JTWMiddleWare() gin.HandlerFunc {
 		// store in context
 		c.Set("userId", claims.Subject)
 		c.Set("username", claims.Username)
+
+		// security headers
+		c.Header("X-Frame-Options", "DENY")
+		c.Header("Content-Security-Policy", "default-src 'self'; connect-src *; font-src *; script-src-elem * 'unsafe-inline'; img-src * data:; style-src * 'unsafe-inline';")
+		c.Header("X-XSS-Protection", "1; mode=block")
+		c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		c.Header("Referrer-Policy", "strict-origin")
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Header("Permissions-Policy", "geolocation=(),midi=(),sync-xhr=(),microphone=(),camera=(),magnetometer=(),gyroscope=(),fullscreen=(self),payment=()")
 
 		// continue
 		c.Next()

@@ -9,7 +9,8 @@ import (
 	"digiatoll/backend/types"
 	"errors"
 	"fmt" // For printing messages
-	"log" // For logging errors
+
+	// For logging errors
 	"os"
 	"time"
 
@@ -25,10 +26,12 @@ var db *sql.DB
 
 // load our .env
 // must be called by the main function
-func LoadEnv() {
+func LoadEnv() error {
 	if err := godotenv.Load(); err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("No .env file found (expected in Docker), using environment variables.")
 	}
+
+	return nil
 }
 
 // build the connection string
@@ -169,7 +172,7 @@ func CreateUser(username string, hashpass64 string, salt64 string) (string, erro
 // insert the user into the database
 func insertUser(transaction *sql.Tx, username string, hashPass64 string, salt64 string) (string, error) {
 	// create the insert sql
-	insertSQL := `INSERT INTO data.users (username, password_hash, password_salt) VALUES ($1, $2, $3) RETURNING uuid`
+	insertSQL := `INSERT INTO data.users (username, password_hash, password_salt) VALUES (LOWER($1), $2, $3) RETURNING uuid`
 
 	var uuid string
 
@@ -221,30 +224,37 @@ func insertInventory(transaction *sql.Tx, uuid string) error {
 // -----------------------------------------------------------
 
 // grab a user's hash and salt for authentication
-func FetchUserLogin(username string) (string, string, string, error) {
+// also grab the users nickname from the profile table
+func FetchUserLogin(username string) (string, string, string, string, error) {
 	// set up the variables to hold the hash and salt
 	var salt string
 	var hash string
 	var userId string
+	var nickname string
 
 	// query the database and return the hash and salt if the user exits
-	rows, err := db.Query("SELECT password_hash, password_salt, uuid FROM data.users WHERE username = $1", username)
+	rows, err := db.Query(`
+	SELECT u.password_hash, u.password_salt, u.uuid, p.nickname 
+	FROM data.users u 
+	JOIN data.user_profiles p
+	ON u.uuid = p.user_uuid
+	WHERE username = LOWER($1)`, username)
 
 	if err != nil {
-		return "null", "null", "null", fmt.Errorf("error!")
+		return "null", "null", "null", "null", fmt.Errorf("getting user info: %w", err)
 	}
 
 	defer rows.Close() // Ensure connection closes after function ends
 
 	for rows.Next() {
 		// copy the information from the rows to our variables
-		if err = rows.Scan(&hash, &salt, &userId); err != nil {
-			return "null", "null", "null", fmt.Errorf("row scan: %w", err)
+		if err = rows.Scan(&hash, &salt, &userId, &nickname); err != nil {
+			return "null", "null", "null", "null", fmt.Errorf("row scan: %w", err)
 		}
 	}
 
 	// return the hash and salt
-	return hash, salt, userId, err
+	return hash, salt, userId, nickname, err
 
 }
 

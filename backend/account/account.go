@@ -6,14 +6,12 @@ import (
 	"digiatoll/backend/database"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/joho/godotenv"
 	"golang.org/x/crypto/argon2"
 )
 
@@ -39,11 +37,11 @@ func generateSalt() []byte {
 }
 
 // load the env
-func LoadEnv() {
-	if err := godotenv.Load(); err != nil {
-		log.Fatal(err)
-	}
-}
+// func LoadEnv() {
+// 	if err := godotenv.Load(); err != nil {
+// 		fmt.Println("No .env file found (expected in Docker), using environment variables.")
+// 	}
+// }
 
 // hash a password
 func HashPassword(plainTextPassword string) (string, string) {
@@ -135,11 +133,16 @@ func SignUp(c *gin.Context) {
 func SignIn(c *gin.Context) {
 	var request AccountRequest
 
-	// load the env
-	LoadEnv()
 	// --------------------- JWT config
 	var tokenExpirationTime = 24 * time.Hour
 	var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
+	var devModeString string = os.Getenv("DEV_MODE")
+	var domainString string = os.Getenv("DOMAIN")
+	var secureBool bool = true
+
+	if devModeString == "true" {
+		secureBool = true
+	}
 
 	// make sure the request is correct
 	if err := c.ShouldBindJSON(&request); err != nil {
@@ -148,7 +151,7 @@ func SignIn(c *gin.Context) {
 	}
 
 	// grab the salt and hash for the provided username
-	storedhash, storedsalt, userId, err := database.FetchUserLogin(request.Username)
+	storedhash, storedsalt, userId, nickname, err := database.FetchUserLogin(request.Username)
 
 	// check for error in database return
 	if err != nil {
@@ -173,7 +176,7 @@ func SignIn(c *gin.Context) {
 
 	// JWT claim
 	claims := Claims{
-		Username: request.Username,
+		Username: nickname,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   userId,
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(tokenExpirationTime)),
@@ -191,15 +194,17 @@ func SignIn(c *gin.Context) {
 		return
 	}
 
-	c.SetCookie(
-		"user",
-		tokenString,
-		3600,
-		"/",
-		"",
-		false,
-		true,
-	)
+	c.SetCookieData(&http.Cookie{
+		Name:     "user",
+		Value:    tokenString,
+		Path:     "/",
+		Domain:   domainString,
+		Expires:  time.Now().Add(1 * time.Hour),
+		MaxAge:   3600,
+		Secure:   secureBool,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
 
 	c.JSON(http.StatusOK, gin.H{"message": "signed in"})
 }
@@ -214,7 +219,7 @@ func SignOut(c *gin.Context) {
 		-1,
 		"/",
 		"",
-		false,
+		true,
 		true,
 	)
 
