@@ -63,7 +63,7 @@ export async function buy(e: any) {
     let json = { 'equipmentId': itemId };
 
     // send the item to be bought to the api
-    let result: any = await sendJsonData('/api/user/buyequipment', 'POST', json);
+    await sendJsonData('/api/user/buyequipment', 'POST', json);
 
     setCurrency();
 }

@@ -1,13 +1,4 @@
 services:
-  vite:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile.prod
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-
   api:
     container_name: api
     build:
@@ -17,4 +8,9 @@ services:
       - ./.env
     ports:
       - 8080:8080
+    networks:
+      - web
     
+networks:
+  web:
+    external: true

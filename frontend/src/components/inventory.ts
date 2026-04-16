@@ -1,5 +1,4 @@
-import type { HtmlTagDescriptor } from "vite";
-import type { Equipment, EquipmentInventoryItem, Inventory } from "./data.model";
+import type { EquipmentInventoryItem, Inventory } from "./data.model";
 import { getJsonData, sendJsonData } from "./toolkit";
 
 // fetch
@@ -11,8 +10,6 @@ const equipmentContainer = document.getElementById('s-equipment-container') as H
 
 // equipment template
 const equipmentInventoryTemplate = document.getElementById('equipment-inventory-template') as HTMLTemplateElement;
-
-const inventoryContainer = document.getElementById("s-inventory-container") as HTMLElement;
 
 // get the users inventory
 export async function getInventory() {
@@ -164,7 +161,7 @@ export async function sell(e: any) {
     let json = { 'slotId': slotId };
 
     // send the item to be sold to the api
-    let result: any = await sendJsonData('/api/user/sellitem', 'POST', json);
+    await sendJsonData('/api/user/sellitem', 'POST', json);
 
     await getInventory();
     await setInventoryItems();
@@ -179,7 +176,7 @@ export async function equip(e: any) {
 
     // if index 0 is selected, unequip the item
     if (select.selectedIndex == 0) {
-        let result: any = await getJsonData('/api/user/unequipequipment');
+        await getJsonData('/api/user/unequipequipment');
 
         await getInventory();
         await setInventoryEquipment();
@@ -190,7 +187,7 @@ export async function equip(e: any) {
         let equipmentUuid = select.value as string;
         let json = { 'equipmentUuid': equipmentUuid };
 
-        let result: any = await sendJsonData('/api/user/equipequipment', 'POST', json);
+        await sendJsonData('/api/user/equipequipment', 'POST', json);
 
         await getInventory();
         await setInventoryEquipment();

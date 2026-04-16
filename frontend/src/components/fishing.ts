@@ -24,8 +24,6 @@ const areaHeaderContainer = document.getElementById('s-area-header') as HTMLDivE
 
 let userInventory: Inventory;
 
-let inventoryFull: boolean = false;
-
 let areaId: number;
 // setup the page
 export async function init() {
