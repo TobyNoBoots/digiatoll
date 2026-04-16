@@ -52,7 +52,9 @@ func main() {
 	}
 
 	// set trusted proxies for dev
-	router.SetTrustedProxies([]string{"172.22.0.1", "172.17.0.1:8080/", "192.168.2.132", "172.22.0.1"})
+	router.SetTrustedProxies([]string{
+		"172.16.0.0/12",
+	})
 
 	router.Static("/assets", "../frontend/public")
 
