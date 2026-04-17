@@ -130,7 +130,6 @@ func SignIn(c *gin.Context) {
 	var tokenExpirationTime = 24 * time.Hour
 	var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 	var devModeString string = os.Getenv("DEV_MODE")
-	var domainString string = os.Getenv("DOMAIN")
 	var secureBool bool = true
 
 	if devModeString == "true" {
@@ -191,7 +190,6 @@ func SignIn(c *gin.Context) {
 		Name:     "user",
 		Value:    tokenString,
 		Path:     "/",
-		Domain:   domainString,
 		Expires:  time.Now().Add(1 * time.Hour),
 		MaxAge:   3600,
 		Secure:   secureBool,
