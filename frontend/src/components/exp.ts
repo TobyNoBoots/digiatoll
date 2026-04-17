@@ -50,4 +50,28 @@ export async function setExp() {
     lvlParagraph.innerHTML = `Current Level: ${lvl}`;
     expParagraph.innerHTML = `Exp: ${exp}/${toNextLvl}`;
 
+    // =========== progress bar styling ========
+
+    // calculate percentage
+    let percentage: number = 0;
+
+    // remainder / current exp
+    percentage = exp / toNextLvl;
+
+    // percentage * 100
+    percentage = Math.floor(percentage * 100);
+
+
+    // progress reset the class list
+    progressBar.classList.remove("low", "medium", "high");
+
+    // add either "low", "mid", or "high" to the progress bars class. this will let the CSS sheet style it accordingly
+    if (percentage <= 25) {
+        progressBar.classList.add('low');
+    } else if (percentage <= 50) {
+        progressBar.classList.add('mid');
+    } else {
+        progressBar.classList.add('high');
+    }
+
 }

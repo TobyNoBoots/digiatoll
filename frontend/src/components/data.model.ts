@@ -24,6 +24,7 @@ export interface Area {
     Name: string
     Description: string
     Sprite: string
+    ReqLvl: number
 }
 
 export interface Inventory {

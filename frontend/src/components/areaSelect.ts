@@ -14,6 +14,8 @@ const opts = {
 const spinner = new Spinner(opts).spin(target);
 
 export async function init() {
+    let userLvlInfo = await getJsonData("/api/user/exp");
+
     const header = createHeader();
     document.body.prepend(header);
 
@@ -46,6 +48,12 @@ export async function init() {
         const button: HTMLButtonElement = document.createElement('button');
         button.id = `${area.Id}`;
         button.textContent = area.Name;
+
+        if (userLvlInfo.lvl < area.ReqLvl) {
+            button.textContent = `Locked (Lvl: ${area.ReqLvl})`;
+
+            button.disabled = true;
+        }
 
         aTag.appendChild(button);
 

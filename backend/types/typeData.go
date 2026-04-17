@@ -28,6 +28,7 @@ type Area struct {
 	Name        string
 	Description string
 	Sprite      string
+	ReqLvl      int
 }
 
 type User struct {

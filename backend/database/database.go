@@ -67,7 +67,7 @@ func GetItems(areaId int, itemType int) ([]types.Item, error) {
 	//initalize the items array
 	var items []types.Item
 	// query the database
-	rows, err := db.Query("SELECT * FROM data.items WHERE area_id = $1 AND type = $2", areaId, itemType)
+	rows, err := db.Query("SELECT id, name, type, description, sprite, sell_price, area_id FROM data.items WHERE area_id = $1 AND type = $2", areaId, itemType)
 
 	if err != nil {
 		return nil, fmt.Errorf("error: %w", err)
@@ -92,7 +92,7 @@ func GetItembyId(itemId int) (types.Item, error) {
 	//initalize the items array
 	var item types.Item
 	// query the database
-	err := db.QueryRow("SELECT * FROM data.items WHERE id = $1", itemId).Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId)
+	err := db.QueryRow("SELECT id, name, type, description, sprite, sell_price, area_id FROM data.items WHERE id = $1", itemId).Scan(&item.Id, &item.Name, &item.ItemType, &item.Description, &item.Sprite, &item.Sellprice, &item.AreaId)
 
 	if err != nil {
 		return types.Item{}, fmt.Errorf("row scan: %w", err)
@@ -106,7 +106,7 @@ func GetAreas() ([]types.Area, error) {
 	//initalize the area array
 	var areas []types.Area
 	// query the database
-	rows, err := db.Query("SELECT * FROM data.areas")
+	rows, err := db.Query("SELECT id, name, description, sprite, req_lvl FROM data.areas")
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to query areas: %w", err)
@@ -118,7 +118,7 @@ func GetAreas() ([]types.Area, error) {
 	for rows.Next() {
 		var area types.Area
 		// Scan each column into the struct fields
-		if err := rows.Scan(&area.Id, &area.Name, &area.Description, &area.Sprite); err != nil {
+		if err := rows.Scan(&area.Id, &area.Name, &area.Description, &area.Sprite, &area.ReqLvl); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)
 		}
 		areas = append(areas, area)
@@ -802,7 +802,7 @@ func AddExp(userUuid string, expToAdd int, requiredExp int) error {
 		return fmt.Errorf("error adding exp: %w", err)
 	}
 
-	if currentExp > requiredExp {
+	if currentExp >= requiredExp {
 		levelUpSQL := `
 		UPDATE data.user_profiles
 		SET lvl = lvl + 1, exp = exp - $1

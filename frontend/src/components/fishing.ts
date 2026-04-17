@@ -36,6 +36,10 @@ export async function init() {
 
     // grab the areas
     let result: any = await getJsonData("/api/getAreas");
+    let userLvlInfo: any = await getJsonData("/api/user/exp");
+
+    let currentLvl: number = userLvlInfo.lvl;
+
 
     let areaList: Array<Area> = result;
 
@@ -43,10 +47,10 @@ export async function init() {
     const header = createHeader();
     document.body.prepend(header);
 
-    // if the area id is null, throw an error
-    if (!areaId || areaId > areaList.length) {
-        // route to the main page
-        window.location.replace('/');
+    // if the area id is null, if the area id doesnt exist or if the users level isn't high enough, route the user back to the area select
+    if (!areaId || areaId > areaList.length || userLvlInfo.lvl < areaList[areaId - 1].ReqLvl) {
+        // route to the area select
+        window.location.replace('/page/areaSelect/');
     } else {
         document.getElementById('castBtn')?.addEventListener('click', cast);
     }

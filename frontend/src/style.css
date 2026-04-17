@@ -24,9 +24,50 @@ a:hover {
   text-decoration: underline;
 }
 
+/* ===== Progress bars ==== */
 progress {
   pointer-events: none;
+  appearance: none;
 }
+
+progress::-webkit-progress-value {
+  transition: width 0.3s ease;
+  background-color: rgba(30, 0, 255, 1);
+  border-radius: 10px;
+}
+
+/* Base track */
+progress::-webkit-progress-bar {
+  background-color: #eee;
+  border-radius: 10px;
+}
+
+/* Colors for different states */
+progress.low::-webkit-progress-value {
+  background-color: rgba(30, 0, 255, 0.2);
+}
+
+progress.mid::-webkit-progress-value {
+  background-color: rgba(30, 0, 255, 0.5);
+}
+
+progress.high::-webkit-progress-value {
+  background-color: rgba(30, 0, 255, 1);
+}
+
+/* Firefox */
+progress.low::-moz-progress-bar {
+  background-color: rgba(30, 0, 255, 0.2);
+}
+
+progress.mid::-moz-progress-bar {
+  background-color: rgba(30, 0, 255, 0.5);
+}
+
+progress.high::-moz-progress-bar {
+  background-color: rgba(30, 0, 255, 1);
+}
+
 
 /* ===== Fonts ===== */
 @font-face {
