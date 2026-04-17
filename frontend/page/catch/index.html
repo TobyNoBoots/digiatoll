@@ -13,6 +13,7 @@
     <div id="overlay">
         <div id="spinner"></div>
     </div>
+
     <div id="p-cast">
         <div id="s-area-header"></div>
         <button id="castBtn"> Cast rod </button>
@@ -20,10 +21,18 @@
             Click to cast!
         </div>
     </div>
+
+
     <p id="s-currency"></p>
     <div id="s-inventory-container"></div>
-    <div id="s-equipment-container"></div>
 
+    <div id="s-experience">
+        <p id="lvl"></p>
+        <p id="exp"></p>
+        <progress id="exp-progress-bar" max="0" value="0"></progress>
+    </div>
+
+    <div id="s-equipment-container"></div>
 
     <template id="equipment-inventory-template">
         <p id="currently-equipped"></p>
@@ -32,6 +41,7 @@
             <option id="#"></option>
         </select>
     </template>
+
 
     <template id="area-header-template">
         <h1></h1>

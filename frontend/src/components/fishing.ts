@@ -4,6 +4,7 @@ import { getInventory, getLoadedInventory, populateInventory, setInventoryItems 
 import { createHeader } from "./header";
 
 import { Spinner } from "spin.js";
+import { getExp, setExp } from "./exp";
 const target = document.getElementById('spinner') as HTMLDivElement;
 
 const opts = {
@@ -55,6 +56,7 @@ export async function init() {
     constructAreaHeader(areaName);
 
     await populateInventory()
+    await setExp();
     document.getElementById('overlay')!.style.display = 'none';
     spinner.stop();
 
@@ -104,6 +106,7 @@ export async function cast() {
         await getInventory();
 
         await setInventoryItems();
+        await setExp();
     }
 }
 

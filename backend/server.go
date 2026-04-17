@@ -48,6 +48,7 @@ func main() {
 
 		authorized.GET("/api/user/getinventory", account.GetInventory)
 		authorized.GET("/api/user/whoami", account.WhoAmI)
+		authorized.GET("/api/user/exp", account.Exp)
 		authorized.GET("/api/user/signout", account.SignOut)
 	}
 

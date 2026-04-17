@@ -233,6 +233,19 @@ func GetInventory(c *gin.Context) {
 
 }
 
+func Exp(c *gin.Context) {
+	// get the userid from the headers
+	userId := c.GetString("userId")
+	lvl, exp, err := database.GetUserLvl(userId)
+
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"lvl": lvl, "exp": exp})
+}
+
 // return the users information
 func WhoAmI(c *gin.Context) {
 	username := c.GetString("username")

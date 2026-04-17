@@ -805,11 +805,11 @@ func AddExp(userUuid string, expToAdd int, requiredExp int) error {
 	if currentExp > requiredExp {
 		levelUpSQL := `
 		UPDATE data.user_profiles
-		SET lvl = lvl + 1, exp = 0
-		WHERE user_uuid = $1
+		SET lvl = lvl + 1, exp = exp - $1
+		WHERE user_uuid = $2
 	`
 
-		_, err = tx.Exec(levelUpSQL, userUuid)
+		_, err = tx.Exec(levelUpSQL, requiredExp, userUuid)
 		if err != nil {
 			return fmt.Errorf("error leveling up: %w", err)
 		}
