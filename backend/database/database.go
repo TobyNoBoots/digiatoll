@@ -412,6 +412,24 @@ func retrieveUserCurrentEquippedRod(tx *sql.Tx, inventory_uuid string) (string, 
 
 }
 
+func getInventoryUuid(tx *sql.Tx, userUuid string) (string, error) {
+	var inventoryUuid string
+
+	// grab the users inventoryuuid
+	uuidQuery := `
+		SELECT uuid
+		FROM data.inventories
+		WHERE user_uuid = $1
+	`
+	err := tx.QueryRow(uuidQuery, userUuid).Scan(&inventoryUuid)
+
+	if err != nil {
+		return "", fmt.Errorf("failed to get user's inventory uuid: %w", err)
+	}
+
+	return inventoryUuid, nil
+}
+
 func SellItem(uuid string, slotId int) error {
 	tx, err := db.Begin()
 	if err != nil {
@@ -731,6 +749,73 @@ func UnequipEquipmentItem(uuid string) error {
 	}
 
 	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return nil
+
+}
+
+// --------------------- exp and levels
+
+// get the users level and exp
+func GetUserLvl(userUuid string) (int, int, error) {
+	var currentLevel int
+	var currentExp int
+
+	lvlQuery := `
+		SELECT lvl, exp
+		FROM data.user_profiles
+		WHERE user_uuid = $1
+	`
+	err := db.QueryRow(lvlQuery, userUuid).Scan(&currentLevel, &currentExp)
+
+	if err != nil {
+		return 0, 0, fmt.Errorf("failed get users exp and level: %w", err)
+	}
+
+	return currentLevel, currentExp, nil
+}
+
+// add exp to the users exp
+// also raise their level if its above the required exp threshold
+func AddExp(userUuid string, expToAdd int, requiredExp int) error {
+	var currentExp int
+	// start the transaction
+	tx, err := db.Begin()
+
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	// add the exp to the users column table
+	addExpSQL := `
+		UPDATE data.user_profiles
+		SET exp = exp + $1
+		WHERE user_uuid = $2
+		RETURNING exp
+	`
+
+	err = tx.QueryRow(addExpSQL, expToAdd, userUuid).Scan(&currentExp)
+	if err != nil {
+		return fmt.Errorf("error adding exp: %w", err)
+	}
+
+	if currentExp > requiredExp {
+		levelUpSQL := `
+		UPDATE data.user_profiles
+		SET lvl = lvl + 1, exp = 0
+		WHERE user_uuid = $1
+	`
+
+		_, err = tx.Exec(levelUpSQL, userUuid)
+		if err != nil {
+			return fmt.Errorf("error leveling up: %w", err)
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}
 

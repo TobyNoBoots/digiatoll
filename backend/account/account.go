@@ -36,13 +36,6 @@ func generateSalt() []byte {
 	return salt
 }
 
-// load the env
-// func LoadEnv() {
-// 	if err := godotenv.Load(); err != nil {
-// 		fmt.Println("No .env file found (expected in Docker), using environment variables.")
-// 	}
-// }
-
 // hash a password
 func HashPassword(plainTextPassword string) (string, string) {
 	salt := generateSalt()

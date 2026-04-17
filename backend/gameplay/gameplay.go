@@ -4,6 +4,7 @@ import (
 	"digiatoll/backend/database"
 	"digiatoll/backend/types"
 	"fmt"
+	"math"
 	"math/rand"
 	"net/http"
 	"strconv"
@@ -71,17 +72,15 @@ func Cast(c *gin.Context) {
 	// define the equipment modifier
 	equipmentModifier := request.EquippedRod
 
-	fmt.Println(request)
-
 	itemType := weightedChance(equipmentModifier)
 
+	// add a slight delay to make catching less "spammy"
+	time.Sleep(350 * time.Millisecond)
 	// if we get -1 (ie: no item caught) return nothing
 	if itemType == -1 {
 		var nothing types.Item
 		nothing.ItemType = -1
 
-		// add a slight delay to make catching nothing less jarring
-		time.Sleep(350 * time.Millisecond)
 		c.JSON(http.StatusOK, nothing)
 		return
 	}
@@ -104,6 +103,29 @@ func Cast(c *gin.Context) {
 
 	userId := c.GetString("userId")
 	database.AddItemToInventory(userId, strconv.Itoa(catch.Id))
+
+	expGained := catch.AreaId - 1 + catch.ItemType
+
+	userLevel, _, err := database.GetUserLvl(userId)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "error getting user level"})
+		return
+	}
+
+	requiredExp, err := CalculateExpForNextLevel(float64(userLevel))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "error calculating required exp"})
+		return
+	}
+
+	err = database.AddExp(userId, expGained, requiredExp)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "error adding exp"})
+		return
+	}
 
 	c.JSON(http.StatusOK, catch)
 
@@ -208,4 +230,29 @@ func GetShopStock(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"stock": shopStock})
+}
+
+// calculate the exp required for next level
+func CalculateExpForNextLevel(currentLevel float64) (int, error) {
+	// starting exp (all players start with 10)
+	var baseExp float64 = 10
+
+	// rate to grow the number at
+	var growthRate float64 = 1.1
+
+	// max level
+	var maxLevel float64 = 100
+
+	// if player has reached the max level, return an error
+	if currentLevel >= maxLevel {
+		return 0, fmt.Errorf("Max level reached!")
+	}
+
+	// the formula to calculate the exp required for the next level
+	requiredExp := baseExp * math.Pow(growthRate, currentLevel-1)
+
+	// make it a whole number
+	requiredExp = math.Floor(requiredExp)
+
+	return int(requiredExp), nil
 }
