@@ -4,7 +4,7 @@ import { getInventory, getLoadedInventory, populateInventory, setInventoryItems 
 import { createHeader } from "./header";
 
 import { Spinner } from "spin.js";
-import { getExp, setExp } from "./exp";
+import { setExp } from "./exp";
 const target = document.getElementById('spinner') as HTMLDivElement;
 
 const opts = {
@@ -37,8 +37,6 @@ export async function init() {
     // grab the areas
     let result: any = await getJsonData("/api/getAreas");
     let userLvlInfo: any = await getJsonData("/api/user/exp");
-
-    let currentLvl: number = userLvlInfo.lvl;
 
 
     let areaList: Array<Area> = result;
