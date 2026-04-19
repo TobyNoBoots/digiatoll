@@ -1,10 +1,13 @@
+// TODO: Refactor the handling of event listeners (adding and removing them), the isCasting state and the interval removing/stopping to be more streamlined. Currently it is confusing as heck. (try and get removing them all into one singular function...?)
+
 import { getJsonData, sendJsonData } from "./toolkit";
 import type { Area, Inventory, Item } from "./data.model";
 import { getInventory, getLoadedInventory, populateInventory, setInventoryItems } from "./inventory";
 import { createHeader } from "./header";
-
 import { Spinner } from "spin.js";
 import { setExp } from "./exp";
+import { Howl } from 'howler';
+
 const target = document.getElementById('spinner') as HTMLDivElement;
 
 const opts = {
@@ -14,8 +17,41 @@ const opts = {
     radius: 10,
     color: '#000',
 };
+
 const spinner = new Spinner(opts).spin(target);
 
+// ============= sounds ===============
+
+let smallSplash = new Howl({
+    src: ['/sounds/small_splash.wav']
+}
+)
+
+let hookedAlert = new Howl({
+    src: ['/sounds/hooked_alert.wav'],
+    volume: 0.5
+}
+)
+
+let reelSound = new Howl({
+    src: ['/sounds/reel.wav'],
+}
+)
+
+let castSound = new Howl({
+    src: ['/sounds/cast.wav']
+}
+)
+
+let treasure = new Howl({
+    src: ['/sounds/treasure.wav']
+}
+)
+
+let bubble = new Howl({
+    src: ['/sounds/bubble.wav']
+}
+)
 // ---------------------- html containers --------------------
 // area header template
 const areaHeaderTemplate = document.getElementById('area-header-template') as HTMLTemplateElement;
@@ -29,6 +65,7 @@ const catchDiv = document.getElementById('catchResult') as HTMLDivElement;
 
 let userInventory: Inventory;
 let oldText: string = "";
+let rollIntervalId: number | null = null;
 
 
 let areaId: number;
@@ -43,7 +80,6 @@ export async function init() {
     // grab the areas
     let result: any = await getJsonData("/api/getAreas");
     let userLvlInfo: any = await getJsonData("/api/user/exp");
-
 
     let areaList: Array<Area> = result;
 
@@ -71,12 +107,20 @@ export async function init() {
 }
 
 export async function cast() {
+    if (isCast) return;
+    isCast = true;
 
-    catchDiv.innerHTML = `...`;
+    // stop the cancel reel sound if its playing
+    if (reelSound.playing()) {
+        reelSound.stop();
+    }
+
+    castSound.play();
+    catchDiv.innerHTML = `Wait for a bite then reel in the line!`;
 
     oldText = castBtn.innerHTML;
-    castBtn.innerHTML = `...`;
-    castBtn.disabled = true;
+    castBtn.innerHTML = `Reel in`;
+    // castBtn.disabled = true;
 
     userInventory = getLoadedInventory();
 
@@ -109,11 +153,14 @@ export function constructAreaHeader(areaName: string) {
 
 // ============ mini game ==========
 
-let hooked: boolean = false;
+let isCast: boolean = false;
 let roll: number = 0
 
 // when cast is clicked
 export function waitForBite(stat: number) {
+    castBtn.removeEventListener("click", cancelFishing);
+    castBtn.addEventListener("click", cancelFishing, { once: true });
+
     // the range of numbers that can be rolled
     let chance: number = 10
 
@@ -123,23 +170,32 @@ export function waitForBite(stat: number) {
     // we will roll against this
     let randomNumber: number = Math.floor(Math.random() * chance);
 
-    // roll the number repeatedly until we get a match
-    const rollInterval = setInterval(function () {
-        roll = Math.floor(Math.random() * chance);
 
-        if (roll === randomNumber) {
-            hooked = true;
-            console.log("hooked!");
+    // roll the number repeatedly until we get a match
+    rollIntervalId = setInterval(function () {
+        roll = Math.floor(Math.random() * chance);
+        console.log("rolling");
+
+        if (roll === randomNumber && isCast) {
+            castBtn.removeEventListener("click", cancelFishing);
+
+
             castBtn.disabled = false;
             castBtn.innerHTML = "Reel it in!";
-            catchDiv.innerHTML = "Hooked!"
-            clearInterval(rollInterval);
+            catchDiv.innerHTML = "Something is on the line!";
+
+            clearInterval(rollIntervalId!);
+            rollIntervalId = null;
 
             // set up the event handler for reeling in the fish here
             // this way, we can cancel it using 'removeEventListener' in the gotAway function
             const reelHandler = () => reel(stat, missTimerId);
 
+            castBtn.removeEventListener("click", reelHandler);
             castBtn.addEventListener("click", reelHandler, { once: true });
+
+            hookedAlert.play();
+
 
             // window of time the user has to click the reel in
             let missTimerId = setTimeout(function () {
@@ -148,17 +204,23 @@ export function waitForBite(stat: number) {
 
                 gotAway();
 
-            }, 1000);
+            }, 2000);
 
-        } else {
-            console.log("no good");
+        } else if ((roll == randomNumber - 1 || roll == randomNumber + 1) && isCast) {
+            smallSplash.play();
+        } else if (!isCast) {
+            if (rollIntervalId !== null) {
+                clearInterval(rollIntervalId);
+            }
+
+            return
         }
-
     }, 1000 - catchRate)
 
 }
 
 export async function reel(equippedRodStat: number, missTimerId: number) {
+    reelSound.play();
     clearTimeout(missTimerId);
     castBtn.innerHTML = `...`;
     castBtn.disabled = true;
@@ -168,32 +230,70 @@ export async function reel(equippedRodStat: number, missTimerId: number) {
 
     if (result.error) {
         catchDiv.innerHTML = `Whoops! Something went wrong...`;
+        reelSound.stop();
     } else {
         // construct the item from the result
         let item: Item = result;
 
-        // if we catch nothing...
-        if (item.ItemType == -1) {
-            catchDiv.innerHTML = `You didn't catch anything`;
+        catchDiv.innerHTML = `You caught ${item.Name}!`;
+
+        if (item.ItemType == 2) {
+            treasure.play();
         } else {
-            catchDiv.innerHTML = `You caught ${item.Name}!`;
+            bubble.play();
         }
+
+
         castBtn.innerHTML = "Cast rod";
         castBtn.disabled = false;
         await getInventory();
 
         await setInventoryItems();
         await setExp();
-        castBtn.addEventListener("click", () => { cast() }, { once: true });
+        castBtn.removeEventListener("click", cast);
+        castBtn.addEventListener("click", cast, { once: true });
+
+        isCast = false;
+        reelSound.stop();
     }
 }
 
 export function gotAway() {
+    if (rollIntervalId !== null) {
+        clearInterval(rollIntervalId);
+    }
+    isCast = false;
     catchDiv.innerHTML = `It got away!`;
 
     castBtn.innerHTML = "Cast rod";
     castBtn.disabled = false;
-    castBtn.addEventListener("click", () => { cast() }, { once: true });
+
+    castBtn.removeEventListener("click", cast);
+    castBtn.addEventListener("click", cast, { once: true });
+}
+
+export function cancelFishing() {
+    if (rollIntervalId !== null) {
+        clearInterval(rollIntervalId);
+    }
+    isCast = false;
+    reelSound.play();
+
+    castBtn.innerHTML = "Cast rod";
+    castBtn.disabled = false;
+
+    castBtn.removeEventListener("click", cast);
+    castBtn.addEventListener("click", cast, { once: true });
+
+    catchDiv.innerHTML = `No bite`;
+
+
+    setTimeout(function () {
+        if (reelSound.playing()) {
+            reelSound.stop();
+        }
+    }, 1000)
+
 }
 
 

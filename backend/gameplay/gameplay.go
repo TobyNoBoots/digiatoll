@@ -48,14 +48,12 @@ func weightedChance(equipmentModifier int) int {
 
 	// create a switch case for our percentages
 	switch {
-	case n < 50:
-		return -1
-	case n < 75:
-		return 0 //trash was caught
-	case n < 95:
-		return 1 //fish was caught
+	case n < 60:
+		return 1 // fish
+	case n < 90:
+		return 0 // trash
 	default:
-		return 2 //treasure was caught
+		return 2 // treasure
 	}
 }
 
@@ -105,6 +103,10 @@ func Cast(c *gin.Context) {
 	database.AddItemToInventory(userId, strconv.Itoa(catch.Id))
 
 	expGained := catch.AreaId - 1 + catch.ItemType
+
+	if expGained == 0 {
+		expGained = 1
+	}
 
 	userLevel, _, err := database.GetUserLvl(userId)
 
