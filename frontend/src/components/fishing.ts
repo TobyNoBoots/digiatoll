@@ -23,7 +23,13 @@ const areaHeaderTemplate = document.getElementById('area-header-template') as HT
 // area header container
 const areaHeaderContainer = document.getElementById('s-area-header') as HTMLDivElement;
 
+const castBtn = document.getElementById('castBtn') as HTMLButtonElement;
+
+const catchDiv = document.getElementById('catchResult') as HTMLDivElement;
+
 let userInventory: Inventory;
+let oldText: string = "";
+
 
 let areaId: number;
 // setup the page
@@ -50,7 +56,7 @@ export async function init() {
         // route to the area select
         window.location.replace('/page/areaSelect/');
     } else {
-        document.getElementById('castBtn')?.addEventListener('click', cast);
+        document.getElementById('castBtn')?.addEventListener('click', cast, { once: true });
     }
 
     let areaName: string = areaList[areaId - 1].Name;
@@ -65,13 +71,8 @@ export async function init() {
 }
 
 export async function cast() {
-    let oldText: string = "";
-
-    const catchDiv = document.getElementById('catchResult') as HTMLDivElement;
 
     catchDiv.innerHTML = `...`;
-
-    const castBtn = document.getElementById('castBtn') as HTMLButtonElement;
 
     oldText = castBtn.innerHTML;
     castBtn.innerHTML = `...`;
@@ -88,6 +89,80 @@ export async function cast() {
 
     let equippedRodStat: number = userInventory.EquippedRodStat;
 
+    waitForBite(equippedRodStat);
+
+}
+
+// build the area header
+export function constructAreaHeader(areaName: string) {
+    // area header template
+    const areaHeaderTemplateClone = areaHeaderTemplate.content.cloneNode(true) as DocumentFragment;
+
+    const areaHeaderHeader = areaHeaderTemplateClone.querySelector("h1") as HTMLHeadingElement
+
+    areaHeaderHeader.innerHTML = `${areaName}`
+
+    areaHeaderContainer.appendChild(areaHeaderHeader);
+
+}
+
+
+// ============ mini game ==========
+
+let hooked: boolean = false;
+let roll: number = 0
+
+// when cast is clicked
+export function waitForBite(stat: number) {
+    // the range of numbers that can be rolled
+    let chance: number = 10
+
+    let catchRate = stat * 10;
+
+    // get a random number within the range specified
+    // we will roll against this
+    let randomNumber: number = Math.floor(Math.random() * chance);
+
+    // roll the number repeatedly until we get a match
+    const rollInterval = setInterval(function () {
+        roll = Math.floor(Math.random() * chance);
+
+        if (roll === randomNumber) {
+            hooked = true;
+            console.log("hooked!");
+            castBtn.disabled = false;
+            castBtn.innerHTML = "Reel it in!";
+            catchDiv.innerHTML = "Hooked!"
+            clearInterval(rollInterval);
+
+            // set up the event handler for reeling in the fish here
+            // this way, we can cancel it using 'removeEventListener' in the gotAway function
+            const reelHandler = () => reel(stat, missTimerId);
+
+            castBtn.addEventListener("click", reelHandler, { once: true });
+
+            // window of time the user has to click the reel in
+            let missTimerId = setTimeout(function () {
+                // remove the reel event listener
+                castBtn.removeEventListener("click", reelHandler);
+
+                gotAway();
+
+            }, 1000);
+
+        } else {
+            console.log("no good");
+        }
+
+    }, 1000 - catchRate)
+
+}
+
+export async function reel(equippedRodStat: number, missTimerId: number) {
+    clearTimeout(missTimerId);
+    castBtn.innerHTML = `...`;
+    castBtn.disabled = true;
+
     let jsonBody = { "areaId": areaId, "rod": equippedRodStat }
     let result: any = await sendJsonData('/api/cast/', "POST", jsonBody);
 
@@ -103,27 +178,24 @@ export async function cast() {
         } else {
             catchDiv.innerHTML = `You caught ${item.Name}!`;
         }
-        castBtn.innerHTML = oldText;
+        castBtn.innerHTML = "Cast rod";
         castBtn.disabled = false;
         await getInventory();
 
         await setInventoryItems();
         await setExp();
+        castBtn.addEventListener("click", () => { cast() }, { once: true });
     }
 }
 
-// build the area header
-export function constructAreaHeader(areaName: string) {
-    // area header template
-    const areaHeaderTemplateClone = areaHeaderTemplate.content.cloneNode(true) as DocumentFragment;
+export function gotAway() {
+    catchDiv.innerHTML = `It got away!`;
 
-    const areaHeaderHeader = areaHeaderTemplateClone.querySelector("h1") as HTMLHeadingElement
-
-    areaHeaderHeader.innerHTML = `${areaName}`
-
-    areaHeaderContainer.appendChild(areaHeaderHeader);
-
+    castBtn.innerHTML = "Cast rod";
+    castBtn.disabled = false;
+    castBtn.addEventListener("click", () => { cast() }, { once: true });
 }
+
 
 // when the window loads, run init
 window.addEventListener("load", init);
