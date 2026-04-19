@@ -361,7 +361,7 @@ func retrieveUserEquipmentItems(tx *sql.Tx, inventory_uuid string) ([]types.Equi
 	var equipmentItems []types.EquipmentInventoryItem
 
 	// grab all equipment belonging to the user
-	equipmentQuery := `SELECT i.uuid, i.inventory_uuid, e.id, e.name, e.type, e.description, e.sprite, e.durability, e.stat FROM data.equipment_inventory i JOIN data.equipment e ON i.equipment_id = e.id WHERE inventory_uuid = $1 ORDER BY e.type ASC`
+	equipmentQuery := `SELECT i.uuid, i.inventory_uuid, i.uses, e.id, e.name, e.type, e.description, e.sprite, e.durability, e.stat FROM data.equipment_inventory i JOIN data.equipment e ON i.equipment_id = e.id WHERE inventory_uuid = $1 ORDER BY e.type ASC`
 
 	rows, err := tx.Query(equipmentQuery, inventory_uuid)
 
@@ -373,7 +373,7 @@ func retrieveUserEquipmentItems(tx *sql.Tx, inventory_uuid string) ([]types.Equi
 		var equipmentInventoryItem types.EquipmentInventoryItem
 		var equipmentItem types.Equipment
 
-		err = rows.Scan(&equipmentInventoryItem.Uuid, &equipmentInventoryItem.InventoryUuid, &equipmentItem.Id, &equipmentItem.Name, &equipmentItem.EquipmentType, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.Durability, &equipmentItem.Stat)
+		err = rows.Scan(&equipmentInventoryItem.Uuid, &equipmentInventoryItem.InventoryUuid, &equipmentInventoryItem.Uses, &equipmentItem.Id, &equipmentItem.Name, &equipmentItem.EquipmentType, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.Durability, &equipmentItem.Stat)
 
 		if err != nil {
 			return nil, fmt.Errorf("equipment row scan error: %w", err)
@@ -550,8 +550,10 @@ func GetEquipment() ([]types.Equipment, error) {
 	var equipments []types.Equipment
 	// query the database
 	rows, err := db.Query(
-		`SELECT id, name, type, description, sprite, buy_price, durability 
-		FROM data.equipment`)
+		`SELECT id, name, type, description, sprite, buy_price, durability, stat
+		FROM data.equipment
+		ORDER BY stat ASC
+		`)
 
 	if err != nil {
 		return nil, fmt.Errorf("error: %w", err)
@@ -563,7 +565,7 @@ func GetEquipment() ([]types.Equipment, error) {
 	for rows.Next() {
 		var equipment types.Equipment
 		// Scan each column into the struct fields
-		if err := rows.Scan(&equipment.Id, &equipment.Name, &equipment.EquipmentType, &equipment.Description, &equipment.Sprite, &equipment.BuyPrice, &equipment.Durability); err != nil {
+		if err := rows.Scan(&equipment.Id, &equipment.Name, &equipment.EquipmentType, &equipment.Description, &equipment.Sprite, &equipment.BuyPrice, &equipment.Durability, &equipment.Stat); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)
 		}
 		equipments = append(equipments, equipment)

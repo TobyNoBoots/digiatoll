@@ -58,6 +58,7 @@ type EquipmentInventoryItem struct {
 	Uuid          string
 	InventoryUuid string
 	Equipment     Equipment
+	Uses          int
 }
 
 type InventoryItem struct {

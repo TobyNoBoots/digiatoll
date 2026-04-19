@@ -30,6 +30,8 @@ export function constructEquipmentInventory(equipmentItems: EquipmentInventoryIt
     equipmentInventoryParagraph.innerHTML = 'Currently Equipped';
     const equipmentInventoryImage = equipmentInventoryTemplateClone.querySelector('img') as HTMLImageElement;
 
+    const equipmentInventoryDurability = equipmentInventoryTemplateClone.getElementById('durability') as HTMLImageElement;
+
     const equipmentInventorySelect = equipmentInventoryTemplateClone.querySelector('select') as HTMLSelectElement;
     equipmentContainer.innerHTML = '';
 
@@ -53,6 +55,7 @@ export function constructEquipmentInventory(equipmentItems: EquipmentInventoryIt
         // select the option if the item is currently equipped
         if (inventoryData.EquippedRodUuid == equipmentItem.Uuid) {
             equipmentInventoryImage.src = `/images/${equipmentItem.Equipment.Sprite}.png`;
+            equipmentInventoryDurability.innerHTML = `Durability: ${equipmentItem.Equipment.Durability - equipmentItem.Uses}/${equipmentItem.Equipment.Durability}`
             equipmentInventoryOption.selected = true;
             matched = true;
         }

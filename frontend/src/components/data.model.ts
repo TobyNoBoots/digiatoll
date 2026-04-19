@@ -17,6 +17,8 @@ export interface Equipment {
     Description: string
     Sprite: string
     BuyPrice: number
+    Durability: number
+    Stat: number
 }
 
 export interface Area {
@@ -45,4 +47,5 @@ export interface EquipmentInventoryItem {
     Uuid: string
     InventoryUuid: string
     Equipment: Equipment
+    Uses: number
 }
