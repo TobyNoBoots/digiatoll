@@ -55,7 +55,7 @@ export function constructEquipmentInventory(equipmentItems: EquipmentInventoryIt
         // select the option if the item is currently equipped
         if (inventoryData.EquippedRodUuid == equipmentItem.Uuid) {
             equipmentInventoryImage.src = `/images/${equipmentItem.Equipment.Sprite}.png`;
-            equipmentInventoryDurability.innerHTML = `Durability: ${equipmentItem.Equipment.Durability - equipmentItem.Uses}/${equipmentItem.Equipment.Durability}`
+            equipmentInventoryDurability.innerHTML = `Durability: ${equipmentItem.Uses}/${equipmentItem.Equipment.Durability}`
             equipmentInventoryOption.selected = true;
             matched = true;
         }

@@ -15,8 +15,9 @@ import (
 
 // construct the JSON requests
 type CastRequest struct {
-	AreaId      int `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
-	EquippedRod int `json:"rod"`
+	AreaId          int    `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
+	EquippedRodStat int    `json:"rodStat"`
+	EquippedRodUuid string `json:"rodUuid"`
 }
 
 type SellRequest struct {
@@ -68,7 +69,7 @@ func Cast(c *gin.Context) {
 	}
 
 	// define the equipment modifier
-	equipmentModifier := request.EquippedRod
+	equipmentModifier := request.EquippedRodStat
 
 	itemType := weightedChance(equipmentModifier)
 
@@ -128,6 +129,8 @@ func Cast(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "error adding exp"})
 		return
 	}
+
+	err = database.UpdateDurability(request.EquippedRodUuid)
 
 	c.JSON(http.StatusOK, catch)
 

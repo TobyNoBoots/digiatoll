@@ -2,7 +2,7 @@
 
 import { getJsonData, sendJsonData } from "./toolkit";
 import type { Area, Inventory, Item } from "./data.model";
-import { getInventory, getLoadedInventory, populateInventory, setInventoryItems } from "./inventory";
+import { getInventory, getLoadedInventory, populateInventory, setInventoryEquipment, setInventoryItems } from "./inventory";
 import { createHeader } from "./header";
 import { Spinner } from "spin.js";
 import { setExp } from "./exp";
@@ -71,6 +71,7 @@ let rollIntervalId: number | null = null;
 let areaId: number;
 // setup the page
 export async function init() {
+
     const url = new URLSearchParams(window.location.search);
 
     let areaIdString = url.get('area') as string;
@@ -225,7 +226,7 @@ export async function reel(equippedRodStat: number, missTimerId: number) {
     castBtn.innerHTML = `...`;
     castBtn.disabled = true;
 
-    let jsonBody = { "areaId": areaId, "rod": equippedRodStat }
+    let jsonBody = { "areaId": areaId, "rodStat": equippedRodStat, "rodUuid": userInventory.EquippedRodUuid }
     let result: any = await sendJsonData('/api/cast/', "POST", jsonBody);
 
     if (result.error) {
@@ -249,6 +250,7 @@ export async function reel(equippedRodStat: number, missTimerId: number) {
         await getInventory();
 
         await setInventoryItems();
+        await setInventoryEquipment();
         await setExp();
         castBtn.removeEventListener("click", cast);
         castBtn.addEventListener("click", cast, { once: true });

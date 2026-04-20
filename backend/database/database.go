@@ -758,6 +758,38 @@ func UnequipEquipmentItem(uuid string) error {
 
 }
 
+// update the durability of the players equipment
+func UpdateDurability(equipmentUuid string) error {
+	tx, err := db.Begin()
+
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	updateSQL := `
+	UPDATE data.equipment_inventory
+	SET	uses = uses - 1
+	WHERE uuid = $1
+	`
+
+	_, err = tx.Exec(updateSQL, equipmentUuid)
+
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("equipment item does not exist: %w", err)
+	}
+
+	if err != nil {
+		return fmt.Errorf("failed to update durability: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return nil
+}
+
 // --------------------- exp and levels
 
 // get the users level and exp
