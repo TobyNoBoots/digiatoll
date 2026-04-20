@@ -33,6 +33,10 @@ export function constructEquipment(equipment: Equipment) {
 
     const shopItemParagraph = shopItemTemplateClone.querySelector('p') as HTMLParagraphElement;
 
+    const shopItemDurability = shopItemTemplateClone.getElementById('durability') as HTMLParagraphElement;
+
+    const shopItemStat = shopItemTemplateClone.getElementById('stat') as HTMLParagraphElement;
+
     const shopItemImg = shopItemTemplateClone.querySelector('img') as HTMLImageElement;
 
     const shopItemButton = shopItemTemplateClone.querySelector('button') as HTMLButtonElement;
@@ -52,6 +56,12 @@ export function constructEquipment(equipment: Equipment) {
     // anchor (buy button)
     shopItemButton.id = equipment.Id.toString();
     shopItemButton.addEventListener("click", (e: any) => buy(e));
+
+    shopItemDurability.innerHTML = `Durability: ${equipment.Durability}`;
+
+    console.log(equipment);
+
+    shopItemStat.innerHTML = `Fishing Boost: +${equipment.Stat}`
 
     shopContainer.appendChild(shopItemDiv);
 }

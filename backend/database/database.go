@@ -361,7 +361,7 @@ func retrieveUserEquipmentItems(tx *sql.Tx, inventory_uuid string) ([]types.Equi
 	var equipmentItems []types.EquipmentInventoryItem
 
 	// grab all equipment belonging to the user
-	equipmentQuery := `SELECT i.uuid, i.inventory_uuid, e.id, e.name, e.type, e.description, e.sprite, e.durability, e.stat FROM data.equipment_inventory i JOIN data.equipment e ON i.equipment_id = e.id WHERE inventory_uuid = $1 ORDER BY e.type ASC`
+	equipmentQuery := `SELECT i.uuid, i.inventory_uuid, i.uses, e.id, e.name, e.type, e.description, e.sprite, e.durability, e.stat FROM data.equipment_inventory i JOIN data.equipment e ON i.equipment_id = e.id WHERE inventory_uuid = $1 ORDER BY e.type ASC`
 
 	rows, err := tx.Query(equipmentQuery, inventory_uuid)
 
@@ -373,7 +373,7 @@ func retrieveUserEquipmentItems(tx *sql.Tx, inventory_uuid string) ([]types.Equi
 		var equipmentInventoryItem types.EquipmentInventoryItem
 		var equipmentItem types.Equipment
 
-		err = rows.Scan(&equipmentInventoryItem.Uuid, &equipmentInventoryItem.InventoryUuid, &equipmentItem.Id, &equipmentItem.Name, &equipmentItem.EquipmentType, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.Durability, &equipmentItem.Stat)
+		err = rows.Scan(&equipmentInventoryItem.Uuid, &equipmentInventoryItem.InventoryUuid, &equipmentInventoryItem.Uses, &equipmentItem.Id, &equipmentItem.Name, &equipmentItem.EquipmentType, &equipmentItem.Description, &equipmentItem.Sprite, &equipmentItem.Durability, &equipmentItem.Stat)
 
 		if err != nil {
 			return nil, fmt.Errorf("equipment row scan error: %w", err)
@@ -550,8 +550,10 @@ func GetEquipment() ([]types.Equipment, error) {
 	var equipments []types.Equipment
 	// query the database
 	rows, err := db.Query(
-		`SELECT id, name, type, description, sprite, buy_price, durability 
-		FROM data.equipment`)
+		`SELECT id, name, type, description, sprite, buy_price, durability, stat
+		FROM data.equipment
+		ORDER BY stat ASC
+		`)
 
 	if err != nil {
 		return nil, fmt.Errorf("error: %w", err)
@@ -563,7 +565,7 @@ func GetEquipment() ([]types.Equipment, error) {
 	for rows.Next() {
 		var equipment types.Equipment
 		// Scan each column into the struct fields
-		if err := rows.Scan(&equipment.Id, &equipment.Name, &equipment.EquipmentType, &equipment.Description, &equipment.Sprite, &equipment.BuyPrice, &equipment.Durability); err != nil {
+		if err := rows.Scan(&equipment.Id, &equipment.Name, &equipment.EquipmentType, &equipment.Description, &equipment.Sprite, &equipment.BuyPrice, &equipment.Durability, &equipment.Stat); err != nil {
 			return nil, fmt.Errorf("row scan: %w", err)
 		}
 		equipments = append(equipments, equipment)
@@ -621,7 +623,7 @@ func BuyEquipment(userUuid string, equipmentId int) error {
 	}
 
 	// finally, insert the purchased equipment item into the users equipment inventory
-	_, err = tx.Exec(`INSERT INTO data.equipment_inventory (inventory_uuid, equipment_id) VALUES ($1, $2)`, inventoryUuid, equipmentItem.Id)
+	_, err = tx.Exec(`INSERT INTO data.equipment_inventory (inventory_uuid, equipment_id, uses) VALUES ($1, $2, $3)`, inventoryUuid, equipmentItem.Id, equipmentItem.Durability)
 	if err != nil {
 		return fmt.Errorf("failed to add item to users equipment inventory: %w", err)
 	}
@@ -754,6 +756,58 @@ func UnequipEquipmentItem(uuid string) error {
 
 	return nil
 
+}
+
+// update the durability of the players equipment
+func UpdateDurability(equipmentUuid string) error {
+	var remainingUses int
+
+	tx, err := db.Begin()
+
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	// update query
+	// return the remaining uses
+	updateSQL := `
+	UPDATE data.equipment_inventory
+	SET	uses = uses - 1
+	WHERE uuid = $1
+	RETURNING uses
+	`
+
+	err = tx.QueryRow(updateSQL, equipmentUuid).Scan(&remainingUses)
+
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("equipment item does not exist: %w", err)
+	}
+
+	if err != nil {
+		return fmt.Errorf("failed to update durability: %w", err)
+	}
+
+	// delete query
+	deleteSQL := `
+	DELETE FROM data.equipment_inventory
+	WHERE uuid = $1
+	`
+
+	// if remaining uses is less than one, delete the equipment from the players equipment inventory
+	if remainingUses < 1 {
+		_, err = tx.Exec(deleteSQL, equipmentUuid)
+
+		if err != nil {
+			return fmt.Errorf("failed to update durability: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return nil
 }
 
 // --------------------- exp and levels

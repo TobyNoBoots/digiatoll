@@ -15,8 +15,9 @@ import (
 
 // construct the JSON requests
 type CastRequest struct {
-	AreaId      int `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
-	EquippedRod int `json:"rod"`
+	AreaId          int    `json:"areaId" binding:"required"` //this specifies which JSON is valid in a request. In this case, it will look for "areaId" when determining if the provided JSON is valid
+	EquippedRodStat int    `json:"rodStat"`
+	EquippedRodUuid string `json:"rodUuid"`
 }
 
 type SellRequest struct {
@@ -48,14 +49,12 @@ func weightedChance(equipmentModifier int) int {
 
 	// create a switch case for our percentages
 	switch {
-	case n < 50:
-		return -1
-	case n < 75:
-		return 0 //trash was caught
-	case n < 95:
-		return 1 //fish was caught
+	case n < 60:
+		return 1 // fish
+	case n < 90:
+		return 0 // trash
 	default:
-		return 2 //treasure was caught
+		return 2 // treasure
 	}
 }
 
@@ -70,7 +69,7 @@ func Cast(c *gin.Context) {
 	}
 
 	// define the equipment modifier
-	equipmentModifier := request.EquippedRod
+	equipmentModifier := request.EquippedRodStat
 
 	itemType := weightedChance(equipmentModifier)
 
@@ -106,6 +105,10 @@ func Cast(c *gin.Context) {
 
 	expGained := catch.AreaId - 1 + catch.ItemType
 
+	if expGained == 0 {
+		expGained = 1
+	}
+
 	userLevel, _, err := database.GetUserLvl(userId)
 
 	if err != nil {
@@ -126,6 +129,8 @@ func Cast(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "error adding exp"})
 		return
 	}
+
+	err = database.UpdateDurability(request.EquippedRodUuid)
 
 	c.JSON(http.StatusOK, catch)
 
