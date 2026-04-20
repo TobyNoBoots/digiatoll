@@ -623,7 +623,7 @@ func BuyEquipment(userUuid string, equipmentId int) error {
 	}
 
 	// finally, insert the purchased equipment item into the users equipment inventory
-	_, err = tx.Exec(`INSERT INTO data.equipment_inventory (inventory_uuid, equipment_id) VALUES ($1, $2)`, inventoryUuid, equipmentItem.Id)
+	_, err = tx.Exec(`INSERT INTO data.equipment_inventory (inventory_uuid, equipment_id, uses) VALUES ($1, $2, $3)`, inventoryUuid, equipmentItem.Id, equipmentItem.Durability)
 	if err != nil {
 		return fmt.Errorf("failed to add item to users equipment inventory: %w", err)
 	}
@@ -760,6 +760,8 @@ func UnequipEquipmentItem(uuid string) error {
 
 // update the durability of the players equipment
 func UpdateDurability(equipmentUuid string) error {
+	var remainingUses int
+
 	tx, err := db.Begin()
 
 	if err != nil {
@@ -767,13 +769,16 @@ func UpdateDurability(equipmentUuid string) error {
 	}
 	defer tx.Rollback()
 
+	// update query
+	// return the remaining uses
 	updateSQL := `
 	UPDATE data.equipment_inventory
 	SET	uses = uses - 1
 	WHERE uuid = $1
+	RETURNING uses
 	`
 
-	_, err = tx.Exec(updateSQL, equipmentUuid)
+	err = tx.QueryRow(updateSQL, equipmentUuid).Scan(&remainingUses)
 
 	if err == sql.ErrNoRows {
 		return fmt.Errorf("equipment item does not exist: %w", err)
@@ -781,6 +786,21 @@ func UpdateDurability(equipmentUuid string) error {
 
 	if err != nil {
 		return fmt.Errorf("failed to update durability: %w", err)
+	}
+
+	// delete query
+	deleteSQL := `
+	DELETE FROM data.equipment_inventory
+	WHERE uuid = $1
+	`
+
+	// if remaining uses is less than one, delete the equipment from the players equipment inventory
+	if remainingUses < 1 {
+		_, err = tx.Exec(deleteSQL, equipmentUuid)
+
+		if err != nil {
+			return fmt.Errorf("failed to update durability: %w", err)
+		}
 	}
 
 	if err := tx.Commit(); err != nil {

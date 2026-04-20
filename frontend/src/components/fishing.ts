@@ -70,8 +70,9 @@ let rollIntervalId: number | null = null;
 
 let areaId: number;
 // setup the page
-export async function init() {
 
+
+export async function init() {
     const url = new URLSearchParams(window.location.search);
 
     let areaIdString = url.get('area') as string;
@@ -101,6 +102,8 @@ export async function init() {
     constructAreaHeader(areaName);
 
     await populateInventory()
+    userInventory = getLoadedInventory();
+
     await setExp();
     document.getElementById('overlay')!.style.display = 'none';
     spinner.stop();
@@ -175,7 +178,6 @@ export function waitForBite(stat: number) {
     // roll the number repeatedly until we get a match
     rollIntervalId = setInterval(function () {
         roll = Math.floor(Math.random() * chance);
-        console.log("rolling");
 
         if (roll === randomNumber && isCast) {
             castBtn.removeEventListener("click", cancelFishing);
@@ -249,8 +251,11 @@ export async function reel(equippedRodStat: number, missTimerId: number) {
         castBtn.disabled = false;
         await getInventory();
 
+
         await setInventoryItems();
         await setInventoryEquipment();
+
+
         await setExp();
         castBtn.removeEventListener("click", cast);
         castBtn.addEventListener("click", cast, { once: true });
