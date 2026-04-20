@@ -191,7 +191,7 @@ func SignIn(c *gin.Context) {
 		Value:    tokenString,
 		Path:     "/",
 		Expires:  time.Now().Add(1 * time.Hour),
-		MaxAge:   3600,
+		MaxAge:   604800,
 		Secure:   secureBool,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
